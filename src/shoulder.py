@@ -114,7 +114,8 @@ def station(st):
     def build(sx):
         if arm: import armst; armst.carrier(sx, e)
         else: carrier(sx, e)
-        if st['tool_on_wagon']: tool(T(sx - x0, 0, 0) @ st['robot_M_station'], e, st['tool'], only=st.get('tool_parts'))
+        dy = -(st['robot_M_station'][1, 3] - 371.0 + 522.0)*e/TR if arm else 0.0        # the wagon's rods hold the arm on the 20 grid, 0.6 higher than the robot's motor: play of the pins takes that up during the push
+        if st['tool_on_wagon']: tool(T(sx - x0, dy, 0) @ st['robot_M_station'], e, st['tool'], only=st.get('tool_parts'))
     sc = st['ucart']
     rails.cart('UA', sc, build, x0, 'usled', 'uw')
     rails.loco_at('UA', sc, 'uloco', 'uloco', 'uw', 'usled')
