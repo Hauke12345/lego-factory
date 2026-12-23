@@ -198,7 +198,7 @@ def run(P, verbose=True):
     for i, p in enumerate(P):
         if p['part'] == '3873': loops.setdefault(p['name'].rsplit('link', 1)[0].rstrip('0123456789'), []).append(i)
     for key, idx in loops.items():
-        if len(idx) < 8: continue
+        if len(idx) < 20: continue                       # (a sweep box may cut through a chain)
         c = np.mean([P[i]['M'][:3, 3] for i in idx], axis=0); wrong = 0
         for i in idx:
             M = P[i]['M']; g = -M[:3, 1]; r_ = M[:3, 3] - c
