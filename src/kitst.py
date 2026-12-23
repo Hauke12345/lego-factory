@@ -92,7 +92,7 @@ def pieces(side, kind, stages, dy=0.0, dx=0.0, body='qkit', tag='', pins=True, d
         st = 'brick' if n == 'brick' or n.startswith('pin') else n if n in ('plate', 'plate2', 'riser') else 'device'
         if n.startswith('clw'): st = 'foot' + n[3]                    # cable clamps: two feet (1x2 bricks) and a cover (2x4 plate) each
         elif n.startswith('clc'): st = 'cov' + n[3]
-        if st not in stages and not ('device' in stages and dev_all and st[:4] in ('foot', 'cov0', 'cov1')): continue
+        if st[:3] in ('foo', 'cov') and dev_all and 'device' in stages: st = 'device'            # clamps already on the tray go with it
         if st not in stages or (n.startswith('pin') and not pins): continue
         q = dict(p, name=f'{tag}k_{n}')
         if 'ends' in p: q['ends'] = tuple(f"{tag}k_{e.split('_', 1)[1]}" for e in p['ends'])

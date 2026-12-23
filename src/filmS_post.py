@@ -25,7 +25,7 @@ for s in (sys.argv[3:] or ('press', 'transfer', 'closing', 'handover')):
     fl = sorted(glob.glob(f'{pre}{s}/frames/*.png')); w, h = 1280, 720
     if ff is None: ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', '24', '-i', '-', '-c:v', 'libx264', '-crf', '17', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
     bar = 92; im = Image.new('RGB', (w, bar), (18, 20, 24)); d = ImageDraw.Draw(im)
-    d.text((32, 12), CAP[s][0], font=ImageFont.truetype(B, 28), fill=(255, 205, 60)); d.text((32, 50), CAP[s][1], font=ImageFont.truetype(F, 24), fill=(240, 240, 240))
+    d.text((32, 12), CAP[s.rstrip('2')][0], font=ImageFont.truetype(B, 28), fill=(255, 205, 60)); d.text((32, 50), CAP[s.rstrip('2')][1], font=ImageFont.truetype(F, 24), fill=(240, 240, 240))
     b = np.array(im)[..., ::-1]
     for k, f in enumerate(fl):
         I = cv2.imread(f)
