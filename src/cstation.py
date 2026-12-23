@@ -34,6 +34,7 @@ Q_FWD = (REF['down2'][1], REF['down2'][1] + 0.5)
 def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
 def _seg(u, k): a, b = REF[k]; return _ez((u - a)/(b - a))
 
+FLAP_LEAD = ((0, 1.35, 1.6, 2.5, 4.0, 5.7, 7.4, 9.2, 10.8, 12.1, 13.2), (23.2, 23.2, 35.2, 35.0, 33.4, 31.8, 30.2, 28.6, 26.4, 24.8, 23.2))
 def state(u):
     """station state at refill time u (0 .. 41)."""
     st = dict(u=u)
@@ -56,6 +57,7 @@ def state(u):
     if v >= T_ALL or v >= T33 + T_CLOSE: st['fork'] = closer.S_PARK + (closer.S_RUN - closer.S_PARK)*(lead if v >= T_ALL else 0.0)   # clear of the tilting table
     if v >= T_ALL:                                 # complete (until the transfer), or none; the queue waits one link further back
         st.update(nl=34 if old else 0, adv=float(N_ADV)); st['qgap'] = 14.0*(1 - lead); st['k'] = 0
+        if 0 < lead < 1: st['flap'] = -float(np.interp(st['qgap'], *FLAP_LEAD))      # the first link comes forward under the flag, lifts it (free direction), it drops behind
     elif v < T33:
         j = int(v // TL); f = v - j*TL; g = _ez(f/T_INS) if f < T_INS else 1.0; h = _ez((f - T_INS)/(TL - T_INS))
         st.update(nl=j if f < T_INS else j + 1, adv=float(j) + h, ins=g if f < T_INS else None, k=j, qgap=0.0,
