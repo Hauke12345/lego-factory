@@ -1,10 +1,10 @@
 """Track-unit line, laid out beside the long lead-ins of track lanes A and B (side B is the mirror image).
 
-  build lane TA (x -1790): one open build wagon per side shuttles S0 .. S4, then down to the handover beside the lead-in
-  supply lane SA (x -1450, upstream of the lead-in): a five-wagon supply train, one wagon per station, loco behind S4,
-      parked during the build; after S4 it backs off to be restocked (S4 at the chain station, the others: warehouse later)
-  stations: S0 hub pin -> build wagon's holder, S1 13L beam, S2 9L beam + pin, S3 three axles, S4 drive set
-      (3 sprockets with the chain already round them, prefab from the chain station: later)
+  build lane TA (x -1790): one open build wagon per side shuttles S0 .. S7, then down to the handover beside the lead-in
+  supply lane SA (x -1450, upstream of the lead-in): an eight-wagon supply train, one wagon per station, a ninth with loose sprockets ('X')
+      and the loco behind; parked during the build; after S7 it backs off to be restocked (S7 and X at the chain station)
+  stations: S0 hub pin -> build wagon's holder, S1 upright 13L beam + drive axle, S2 two long pins, S3 T-beam, S4 two pins, S5 9L foot beam,
+      S6 idler axles, S7 drive set (3 sprockets with the closed chain, from the chain station)
   handover (z 1520): the build wagon's own plungers slide the finished unit onto the waiting track wagon's guides.
 All pushes by crank pushers (asm2 cell mechanism) on baseplates; each wagon is a rails cart pulled by its own loco.
 """

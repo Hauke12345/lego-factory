@@ -51,7 +51,7 @@ Python in `src/`; nothing important lives outside this repo except the public LD
   `mods.py`, `lowmods.py`, `periph.py`, `tug.py`.
 - Final assembly line: `line3.py` (`PHASES`, `cycle(t, cfg)`, `build(st)`; configs `builder` and `tug`), `asm2.py`
   (track-unit cell, crank pusher `asm2.pusher`), `cell.py`, `shoulder.py`, `rails.py`.
-- Track-unit line: `tline.py` (build wagon visits S0..S4, supply train S0..S5 + loco, timeline `state()`, refill table
+- Track-unit line: `tline.py` (build wagon visits S0..S7, supply train S0..S7 + a wagon with loose sprockets ('X') + loco, timeline `state()`, refill table
   `REF`), `tunit.py` (build/supply wagons and their tooling).
 - Chain station: `chainst.py` (tilting table in robot frame; idler z -80 and drive stub driven together 1:1 by 16T gears at x 28 and a
   25-link 3711 chain over three bush rollers `CC_ID`; guide posts `GUIDES`, the three in `LOW` are shorter so they clear the finished
@@ -84,18 +84,21 @@ Python in `src/`; nothing important lives outside this repo except the public LD
 ## 5. Status (2026-12-23, evening)
 Both robots of the line (builder, tug) are now the same machine with a different tool: hub, two track units, motor kit (left shoulder),
 sensor kit (right shoulder), tool pressed onto the kit motor's output. `sim/rigid.py` finds nothing loose, `bom.py` matches the models.
-Made on the line from single parts: track units (S0 upright beam + hub pin + drive axle, S1 T-beam on two long pins, S2 foot beam on two pins,
-S3 idler axles, S4 sprockets + 34-link chain from the chain station), both shoulder kits (pin press + kit press), both tools (tool press).
+Made on the line from single parts, pins included: track units on the unit line, 8 stations S0..S7 (hub pin into the build wagon's holder,
+upright beam + drive axle, 2 long pins, T-beam, 2 pins, foot beam, idler axles, sprockets + 34-link chain from the chain station); both
+shoulder kits (pin press for the 1x8 bricks, kit press for clamps, plates, bricks, device); both tools (tool press).
 Boundary agreed with the user's rules: trains with single parts in their nests, and pallets with the hub (batteries, program), come from outside.
-Still delivered ready-made: motor and sensor with their cable folded and clamped on the tray (laying a flexible cable is not solved; ideas:
-one hairpin over the device under a pressed-on cap, or tucking the slack between two walls with one press).
+Not made: the fold of the 25 cm cables. Device, tray and folded cable lie loose on top of each other in the nest when the train arrives; the
+kit press closes two clamps (cover + two feet each) over the cable and seats the tray. Laying the cable itself is not solved.
 Placer and lifter are models with working scenes; the line has no station for their arm yet (all joints lie along one axis, so the
 tool-press principle fits: links first, then pins, crank + upright beam, base beam, tool head).
 NOT physics-tested: press forces, clutch grip (4 studs at the head against 8+), axles staying put in round holes, links crossing the ledge,
 the flag pawl. Physics-tested (MuJoCo): closing the chain, link 34, driving with two sprockets.
+Timing traps: the empty kit wagon passes the press at ta 13-14 (the parts train must be away then, `T_STACK`); the pin wagon may only pass
+the parts train's loco while empty (`T_ON`/`T_OFF`); new parts appear on the supply train only after the build wagon has gone past.
 Lessons: 0.5 s steps miss collisions (table tilt, wagons passing parked tools): use 0.2 s or less for a final check. An axle in a round hole
 counts as a valid fit in `lcheck.py`; only `rigid.py` tells whether a drive is transmitted. The unit grows outwards while it moves along the
-supply train, so every parked tool must stand clear of what is already on the unit (that is why the drive axle goes on at S0).
+supply train, so every parked tool must stand clear of what is already on the unit (that is why the drive axle goes on with the upright beam and the axles are short: ends at |x| 143/147, chain waiting at 149).
 LDraw 2303 (Ubuntu package) lacks 38340: no clash geometry for the bogie wheels, `filmS.py` draws a stand-in.
 
 ### Earlier status (2026-11-21)

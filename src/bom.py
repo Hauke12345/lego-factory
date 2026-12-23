@@ -13,7 +13,7 @@ NAMES = {'32009': 'Double-bent beam 1x11.5', '99008': 'Axle 4L, round middle', '
  '6558': 'Long friction pin 3L', '3749': 'Axle pin (no friction)', '3705': 'Axle 4L', '32073': 'Axle 5L', '4519': 'Axle 3L', '3706': 'Axle 6L', '44294': 'Axle 7L',
  '3648b': 'Gear 24T (sprocket)', '3873': 'Tread link', '3702': 'Technic brick 1x8', '3700': 'Technic brick 1x2', '6536': 'Cross block 1x2',
  '3460': 'Plate 1x8', '3034': 'Plate 2x8', '3035': 'Plate 4x8', '3020': 'Plate 2x4', '3001': 'Brick 2x4', '3004': 'Brick 1x2', '3008': 'Brick 1x8'}
-LINE, PRE, OPEN = 'On the line today', 'Arrives ready-made; no station yet', 'Comes from outside'
+LINE = 'Unit line'
 TOOL = 'Tool press'
 KIT = 'Kit press'
 
@@ -25,7 +25,7 @@ CB = lambda: M('Cable clamp', 'Yes', KIT, p(2, '3004', 'Two feet, one at each en
 FRAME = lambda: M('Track frame', 'Yes: every joint has two pins', LINE, p(1, '41239', 'Upright beam'),
                   p(1, '2780', 'To the hub'), p(1, '60484', 'T-beam, on the upright beam'), p(2, '6558', 'T-beam to upright beam'),
                   p(1, '40490', 'Foot beam, on the T-beam'), p(2, '2780', 'Foot beam to T-beam'))
-DRIVE = lambda: M('Drive set', 'No, needs a carrier', LINE, p(3, '3648b', 'Set on the chain-station table'),
+DRIVE = lambda: M('Drive set', 'No, needs a carrier', 'Chain station', p(3, '3648b', 'Set on the chain-station table'),
                   p(34, '3873', 'Snapped on one by one'))
 TRACK = lambda: M('Track unit', 'Yes; the chain keeps the idler sprockets in line', LINE, (1, FRAME()), p(1, '32073', 'Through the upright beam, into the hub output'),
                   p(2, '4519', 'Through the foot beam, turn freely'), (1, DRIVE()))
