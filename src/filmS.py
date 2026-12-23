@@ -12,6 +12,7 @@ def C(x, y, z): return (-1710.0 + z, y, 5292.0 - x)           # chain station, s
 # shot: (t0, t1, seconds on screen, camera from, camera to, target from, target to, lens, cull radius)
 RXs = -3201.5
 SHOTS = {
+ 'tpress':   (1.6, 13.6, 13.0, (-4500, -1050, -720), (-4560, -980, -560), (-4900, -470, 120), (-4900, -520, 130), 40, 1400),
  'toolb':    (35.0, 41.0, 6.5, (RXs - 700, -960, 1040), (RXs - 860, -860, 800), (RXs - 30, -400, 90), (RXs - 80, -380, 60), 40, 1300),
  'toolt':    (35.0, 41.0, 6.5, (RXs - 1000, -760, 420), (RXs - 900, -640, -420), (RXs - 40, -400, 90), (RXs - 60, -360, 60), 40, 1300),
  'duo':      (0.0, 8.0, 7.0, (-1050, -760, 1250), (300, -640, 1560), (0, -250, 0), (10, -240, 0), 40, 1500),
@@ -47,7 +48,7 @@ def rename(shot, n):
     if n.startswith('ut_') : return n
     return n
 T34 = (7.62, 8.37)                                 # link 34 is next in the queue / is in
-CFG = {'toolt': 'tug'}
+CFG = {'toolt': 'tug', 'tpress': 'tug'}
 def duo(t):
     """both finished robots side by side on baseplates, trying their arms"""
     import asm2, worker2, periph, lowmods, shoulder, tools

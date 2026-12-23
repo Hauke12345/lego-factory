@@ -69,6 +69,7 @@ class Path:
 
 # ---------------------------------------------------------------- lane paths
 LANE_XJ = {'A': -1450.0 + RC, 'B': -1450.0 + RC, 'KA': 1920.0, 'KB': 1920.0, 'UA': -2880.0}   # where the curve meets the lane straight
+NLANE = {}                                               # straights beside the line (default 4)
 LOOP = {}                                                # lane -> straights beside the line, for lanes that run as an oval
 LEAD = {'A': 4, 'B': 4}                                  # lead-in straights (A/B: long, the track-unit handover sits on them)
 LANE_DEF = {'TA': (-80.0, 1.0), 'TB': (80.0, 1.0), 'SA': (260.0, 1.0), 'SB': (-260.0, 1.0)}   # straight lanes: canonical (zc, hx)
@@ -78,7 +79,7 @@ def lane_path(lane):
     Lead-in straight from the side, a 90-degree R40 curve, then the lane straight past the station."""
     if lane in STRAIGHT:
         p0, h, L = STRAIGHT[lane]; return Path(p0, h).S(L)
-    zc, hx = _lane(lane); sz = np.sign(zc); xj = LANE_XJ[lane]; nlane = LOOP.get(lane, 4); nl = LEAD.get(lane, 1)
+    zc, hx = _lane(lane); sz = np.sign(zc); xj = LANE_XJ[lane]; nlane = LOOP.get(lane, NLANE.get(lane, 4)); nl = LEAD.get(lane, 1)
     p0 = (xj - hx*RC, zc + sz*(RC + nl*SEG))
     for turn in (1, -1):
         P = Path(p0, (0, -sz)); P.S(nl*SEG).A(np.pi/2, turn)

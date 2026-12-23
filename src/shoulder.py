@@ -25,7 +25,7 @@ DY_PUSH = 336.0                          # crank pusher raised fourteen bricks
 XM_OFF = -60.0
 ZM = ZEND + 190.0
 lcheck.RESTING.update({'usled': 'rolls on the rails', 'utool': 'hangs on the plunger tips', 'uplung': 'slides in the bearing beams', 'upusherA': 'slides on the ledge'})
-rails.LANE_DEF['UA'] = (LZ, -1.0)
+rails.LANE_DEF['UA'] = (LZ, -1.0); rails.NLANE['UA'] = 7      # runs on to the tool press (toolst.py)
 
 # ---------------------------------------------------------------- robot height on the rails (rests on its lowest link edge)
 _C = np.array([[x, -8, z, 1] for x in (-26, 26) for z in (-1, 11)], float).T
@@ -47,8 +47,11 @@ def carrier(sx, e, body='usled', pb='uplung'):
         else:
             for z in ZW: a(f'w{k}_{z:.0f}', part, (YEL if part == '3701' else (DBG if k % 2 else LBG)), T(sx, y, z))
     for z in ZB:
-        a(f'bb{z:.0f}', '40490', RED, T(sx, -562, z) @ BEAMV)                                       # 9L upright: holes -482 .. -642
+        a(f'bb{z:.0f}', *(('41239', RED, T(sx, -602, z) @ BEAMV) if z < LZ else ('40490', RED, T(sx, -562, z) @ BEAMV)))   # 13L / 9L upright, top hole -482
         for h in hb: a(f'bbp{z:.0f}_{h:.0f}', '2780', BLK, T(sx, h, z - 10) @ R('y', 90))
+    # backstop for the tool press: an L-beam reaches out to a pin behind the arm's far hole, where the cross axle is pushed in
+    a('bs', '32526', RED, T(sx, -682, 310) @ col3((0, 1, 0), (0, 0, 1), (1, 0, 0)) @ T(0, 0, -80))
+    for x, h in ((0, -662), (0, -642), (-80, -682)): a(f'bsp{x}_{h}', '2780', BLK, T(sx + x, h, 320) @ R('y', 90))
     f = lambda n, p, c, M: a(n, p, c, M, pb)
     for i, h in enumerate(HR):
         f(f'rod{i}', '50451', BLK, T(sx, h, ZEND - 160 + e) @ R('y', 90))                           # tips flush with the arm's inner face; pulled back they leave the arm free to swing
@@ -57,15 +60,15 @@ def carrier(sx, e, body='usled', pb='uplung'):
     f('yoke', '32316', RED, T(sx, (HR[0] + HR[1])/2, 535 + e) @ BEAMV)
 BEAMV = col3((1, 0, 0), (0, 0, 1), (0, -1, 0))                                                      # liftarm upright, holes along z
 
-def tool(Mr, e, kind, body='utool', a=0.0):
+def tool(Mr, e, kind, body='utool', a=0.0, only=None):
     import tools
-    tools.tool(lambda n, p, c, M: add(f'ut_{n}', p, c, Mr @ T(-e, 0, 0) @ M, body), kind, a)
+    tools.tool(lambda n, p, c, M: add(f'ut_{n}', p, c, Mr @ T(-e, 0, 0) @ M, body) if only is None or n in only else None, kind, a)
 
 # ---------------------------------------------------------------- raised crank pusher
-def pusher(theta, XM, ZM=ZM, side='A'):
-    n0 = len(P); asm2.pusher(side, theta, XM=XM, ZM=ZM, tag='U')
+def pusher(theta, XM, ZM=ZM, side='A', tag='U', rc=40, risers=2):
+    n0 = len(P); asm2.pusher(side, theta, XM=XM, ZM=ZM, tag=tag, rc=rc)
     new = P[n0:]
-    rs = next(p for p in new if p['name'].endswith('pb_riser')); [add(rs['name'] + str(k + 2), rs['part'], rs['col'], T(0, -24*(k + 1), 0) @ rs['M'], rs['body']) for k in range(2)]; new = P[n0:]
+    rs = next(p for p in new if p['name'].endswith('pb_riser')); [add(rs['name'] + str(k + 2), rs['part'], rs['col'], T(0, -24*(k + 1), 0) @ rs['M'], rs['body']) for k in range(risers)]; new = P[n0:]
     base = [p for p in new if p['body'] == 'frame' and abs(p['M'][1, 3] + 24) < 0.5 and p['part'] in ('2465', '3010')]
     for p in new: p['M'] = T(0, -DY_PUSH, 0) @ p['M']
     for p in base:                                                    # pedestal: the lowest layer repeated six times underneath
@@ -106,7 +109,7 @@ def station(st):
     e = st['ue']
     def build(sx):
         carrier(sx, e)
-        if st['tool_on_wagon']: tool(T(sx - SXT, 0, 0) @ st['robot_M_station'], e, st['tool'])
+        if st['tool_on_wagon']: tool(T(sx - SXT, 0, 0) @ st['robot_M_station'], e, st['tool'], only=st.get('tool_parts'))
     sc = st['ucart']
     rails.cart('UA', sc, build, SXT, 'usled', 'uw')
     rails.loco_at('UA', sc, 'uloco', 'uloco', 'uw', 'usled')

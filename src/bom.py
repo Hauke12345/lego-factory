@@ -14,6 +14,7 @@ NAMES = {'32009': 'Double-bent beam 1x11.5', '99008': 'Axle 4L, round middle', '
  '3648b': 'Gear 24T (sprocket)', '3873': 'Tread link', '3702': 'Technic brick 1x8', '3700': 'Technic brick 1x2', '6536': 'Cross block 1x2',
  '3460': 'Plate 1x8', '3034': 'Plate 2x8', '3035': 'Plate 4x8', '3020': 'Plate 2x4', '3001': 'Brick 2x4', '3004': 'Brick 1x2', '3008': 'Brick 1x8'}
 LINE, PRE, OPEN = 'On the line today', 'Arrives ready-made; no station yet', 'Comes from outside'
+TOOL = 'Tool press'
 KIT = 'Kit press (cable and pins arrive fitted)'
 
 def M(name, holds, where, *kids): return dict(name=name, holds=holds, where=where, kids=list(kids))
@@ -41,8 +42,8 @@ EYE = lambda: M('Floor-sensor module', 'Yes', PRE,
                 p(2, '3020', 'Studs, on the post; close over the cable'))
 ARM = lambda: (p(1, '32009', 'Base part, cross holes at both ends'), p(1, '99008', '4L axle with round middle: into the motor, through the beam'),
                p(1, '3708', 'Cross axle to the robot\'s centre line'))
-HOOK = lambda: M('Hook tool', 'Yes', PRE, *ARM(), p(1, '6536', 'On the cross axle'), p(1, '6558', 'Hook peg, in the cross block'))
-GRIPT = lambda: M('Gripper tool', 'Yes', PRE, *ARM(), p(1, '32064b', 'On the cross axle'), p(1, '3020', 'Studs, under the brick; clutches onto bricks'))
+HOOK = lambda: M('Hook tool', 'Yes', TOOL, *ARM(), p(1, '32140', 'Hook, on the cross axle'))
+GRIPT = lambda: M('Gripper tool', 'Yes', TOOL, *ARM(), p(2, '32064b', 'On the cross axle; clutch onto the studs of a brick'))
 ROBOTS = {'Builder': M('Builder robot', '', '', p(1, '26910', 'Core; batteries and program go in first'), (2, TRACK()), (1, MOTORKIT()), (1, SENSORKIT()), (1, GRIPT())),
           'Tug': M('Tug robot', '', '', p(1, '26910', 'Core; batteries and program go in first'), (2, TRACK()), (1, MOTORKIT()), (1, EYE()), (1, HOOK()))}
 

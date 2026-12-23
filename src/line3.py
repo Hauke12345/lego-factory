@@ -8,7 +8,7 @@
 The per-robot config only changes which wagons the side trains bring. Main flow -x.
 """
 import numpy as np
-import asm2, worker2, lcheck, line1, line2, periph, rails, lowmods, shoulder, mods, tline, kitst, tools
+import asm2, worker2, lcheck, line1, line2, periph, rails, lowmods, shoulder, mods, tline, kitst, tools, toolst
 from asm2 import T, R, add, P, LBG
 from line1 import PXE, X2, flapM, arm_angle, fpallet, standup_station
 
@@ -57,6 +57,10 @@ def build(st=None):
     if st['s2']:
         asm2.lane('N', 0, st['belt_m'], X2); standup_station(arm_angle(st['a']))
         shoulder.layout(base_taken=BASE_TAKEN | cells if st['s1'] else BASE_TAKEN)
+        cells2 = toolst.layout(rails.TAKEN); toolst.station(st['tp'], cfg['tool'])
+        for p in P:
+            if p['body'] == 'frame' and p['name'].startswith('psEB'): x, z = p['M'][0, 3], p['M'][2, 3]; cells2.add((640*np.floor(x/640) + 320, 640*np.floor((z - 10)/640) + 330))
+        for cx, cz in sorted(cells2 - {(round(p['M'][0, 3]), round(p['M'][2, 3])) for p in P if p['part'] == '3811'}): add(f'baseE{cx}_{cz}', '3811', LBG, T(cx, 0, cz))
         shoulder.station(dict(st, tool_on_wagon=st['umod'] == 'wagon', tool=cfg['tool'], robot_M_station=shoulder.robot_M(shoulder.RX, shoulder.D_STOP)))
     fpallet(px, st['a'])
     Mr = robot_M(st)
@@ -144,7 +148,12 @@ def cycle(t, cfg='tug'):
             elif 8.2 < ta < T_KBACK: s = port + (kitst.S_WAITK + rails.path('K' + sd).L - port)*ease((ta - 8.2)/(T_KBACK - 8.2))
             st['kcart'][sd] = s
     if True:                                                        # every robot gets its tool
-        S0 = shoulder.s_station()
+        S0 = shoulder.s_station(); st['tp'] = toolst.state(ta); sx = lambda x: rails.s_of_x('UA', x)
+        # empty wagon: on from the tool station to the tool press, gets its next tool, back past the station before the next robot comes
+        if ta < 2.2: st['ucart'] = S0 + RUN + (sx(toolst.XP) - S0 - RUN)*ease(ta/2.2)
+        elif ta < toolst.T_END + .3: st['ucart'] = sx(st['tp']['ux'])
+        else: st['ucart'] = sx(toolst.XP + 80) + (U_WAIT - sx(toolst.XP + 80))*ease((ta - toolst.T_END - .3)/4.5)
+        st['tool_parts'] = toolst.names(CFG[cfg]['tool'], st['tp']['done']); st['umod'] = 'wagon'
         if name == 'ufeed': st['ucart'] = U_WAIT + (S0 - U_WAIT)*g
         if idx > names.index('ufeed'): st['ucart'] = S0
         if name == 'upush':
