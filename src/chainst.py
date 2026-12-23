@@ -242,7 +242,7 @@ def table(a, adv=0.0):
         a(f'hb{y:.0f}', '32064b', DBG, T(-70, y, Z_HINGE) @ PZ)
 
 # ---------------------------------------------------------------- transfer: rods + frame + crank
-XFER = 38.0                                       # rod travel = drive-set travel: 38 out, onto the S4 guides (their pads reach it after 18)
+XFER = 54.0                                       # rod travel = drive-set travel: 54 out, onto the S4 guides and clear of the axle tips of the next unit
 SET_OUT = XFER
 ROD_TIP = -126.6                                  # rod tips touch the sprocket faces (they carry the sprockets when the table lies flat)
 RODS = {'A': (-71.0, 20.0), 'B': (-31.0, 80.0), 'C': (-31.0, -80.0)}

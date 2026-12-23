@@ -59,7 +59,7 @@ def track_path(nlinks=34):
             s -= ln
     return at, pitch, per
 
-BRACE = np.array([[0, -1, 0, 0], [-1, 0, 0, 0], [0, 0, -1, 60], [0, 0, 0, 1.0]])       # 32140 with its corner at 0, long leg to +z, short leg up
+TEE = np.array([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0], [0, 0, 0, 1.0]])       # 60484: stem down (+y), crossbar along z at the bottom
 def build(st=None, M0=np.eye(4), tag='w', body='worker', P=None, gun=True, track_phase=0.0, arm=np.radians(70), modules=None):
     st = st or {}
     mods = modules or {'core', 'trackL', 'trackR', 'head', 'gunarm', 'toolarm'}
@@ -76,12 +76,11 @@ def build(st=None, M0=np.eye(4), tag='w', body='worker', P=None, gun=True, track
         yh = hub_pt(0, 0, -20)[1]                                        # middle side hole height (-231)
         a(f'tk{s}_vbeam', '41239', DBG, T(70*sx, yh + 120 - 20, 0) @ ux([0, 1, 0]))   # holes -251..-11, pinned at -231
         a(f'tk{s}_pin', '2780', BLK, T(60*sx, yh, 0))
-        a(f'tk{s}_hbeam', '40490', DBG, T(90*sx, Y_ID, 0) @ ux([0, 0, 1]))
-        a(f'tk{s}_pin2', '2780', BLK, T(80*sx, Y_ID, 0))
-        # brace: 2x4 L outside the foot beam, inside the chain loop. One pin alone lets the body rock on its tracks (sim/rigid.py)
-        a(f'tk{s}_brace', '32140', LBG, T(110*sx, Y_ID, 0) @ BRACE)
-        a(f'tk{s}_brpL', '6558', BLK, T(90*sx, Y_ID - 20, 0))
-        for z in (20, 40): a(f'tk{s}_brp{z}', '2780', BLK, T(100*sx, Y_ID, z))
+        # foot: a T-beam on two pins, the 9L foot beam on two more: one pin alone let the body rock on its tracks (sim/rigid.py)
+        a(f'tk{s}_tee', '60484', LBG, T(90*sx, Y_ID - 40, 0) @ TEE)
+        for y in (20, 40): a(f'tk{s}_tpin{y}', '6558', BLK, T(90*sx, Y_ID - y, 0) @ (np.eye(4) if sx > 0 else R('z', 180)))   # tails stick out: the tug's eye bracket sits there
+        a(f'tk{s}_hbeam', '40490', DBG, T(110*sx, Y_ID, 0) @ ux([0, 0, 1]))
+        for z in (-20, 20): a(f'tk{s}_hpin{z}', '2780', BLK, T(100*sx, Y_ID, z))
         a(f'tk{s}_drv_ax', '3706', BLK, T(100*sx, Y_OUT, 0))              # x 40..160 into the hub output
         for z in (-Z_ID, Z_ID): a(f'tk{s}_id_ax{z}', '3705', BLK, T(120*sx, Y_ID, z))
         for (y, z, nm) in ((Y_OUT, 0, 'drv'), (Y_ID, -Z_ID, 'idf'), (Y_ID, Z_ID, 'idb')):

@@ -32,10 +32,10 @@ def s_S(z): return ZS0 - z
 
 # pushers: canonical XM offset from the cart's sx (-40) and ZM; contact faces checked in tunit tests
 # long-stroke cranks (rc 60): the faces stand 64 back from the retracted yokes, so a backing-off supply train passes every pusher
-SUP_PUSH = {'pin': (20, 570), 'vbeam': (-20, 570), 'hbeam': (-160, 570), 'axles': (-100, 590), 'driveset': (-140, 590)}
+SUP_PUSH = {'vbeam': (-20, 570), 'tee': (-80, 570), 'hbeam': (-160, 590), 'axles': (-100, 590), 'driveset': (-140, 590)}
 RCS = 60
 H_PUSH = (-90, 370)                               # handover (B-type pusher, pushes +z; long-stroke crank)
-TR_LONG = {'pin': 108.0, 'vbeam': 108.0, 'hbeam': 108.0}       # these tools stand 60 .. 82 deep: pulled back far enough for the finished chain to pass
+TR_LONG = {'vbeam': 108.0, 'tee': 90.0, 'hbeam': 70.0}       # these tools stand 60 .. 82 deep: pulled back far enough for the finished chain to pass
 def trs(stage): return TR_LONG.get(stage, tunit.TRS)
 def e_sup(stage, theta): return float(np.clip(asm2.face_z(theta, SUP_PUSH[stage][1], RCS) - (SUP_PUSH[stage][1] - 190), 0, trs(stage)))
 def e_hand(theta): return float(np.clip(tunit.TRH - (asm2.face_z(theta, H_PUSH[1], RCS) - (H_PUSH[1] - 190)), 0, tunit.TRH))
@@ -77,11 +77,10 @@ def unit_parts(side, Mu, stages, body, tag):
     for q in Q:
         n = q['name'].split('tkR', 1)[1]
         st = next((s for s, keys in tunit._GROUPS.items() if any(n.startswith(k) for k in keys)), None)
-        if n == '_pin2': st = 'hbeam'
         if st in stages: out.append(q)
     return out
 
-DSET_OUT = 38.0                                   # the chain station leaves the drive set 38 out on the S4 guides (pads reach it after 18)
+DSET_OUT = 54.0                                   # the chain station leaves the drive set 54 out on the S4 guides (pads reach it after 2)
 def part_off(stage, e): return min(e, DSET_OUT) if stage == 'driveset' else e
 
 def unit_M(side, dz):

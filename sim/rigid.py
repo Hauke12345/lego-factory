@@ -10,8 +10,7 @@ LOCK = {'axle-lock', 'stud', 'plug', 'clip'}
 def robot(cfg):
     P.clear(); M = np.eye(4); worker2.build(M0=M, tag='rob', body='r', P=P, modules={'core', 'trackL', 'trackR'})
     periph.kit('A', 'motor', M @ periph.M0REF_INV, 'r')
-    if cfg == 'builder': periph.kit('B', 'sensor', M @ periph.M0REF_INV, 'r')
-    else: lowmods.eye_on_unit(M, 'r')
+    periph.kit('B', 'sensor', M @ periph.M0REF_INV, 'r')
     shoulder.tool(M, 0.0, 'grip' if cfg == 'builder' else 'hook', body='r')
     return [dict(p) for p in P if p['part'] not in ('3873', '23816a') and not p['part'].startswith('~')]
 def solve(Q, joints, ground):

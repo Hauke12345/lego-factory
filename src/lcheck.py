@@ -62,12 +62,15 @@ def _anti(d):
     return out
 
 _PC = {}                                                  # results per placed part (same part, same matrix): most of a scene stands still between time points
+_GEN = [0]
 def _cached(kind, p, f):
-    k = (kind, p['part'], np.round(p['M'], 5).tobytes())
-    if k not in _PC:
-        if len(_PC) > 30000: _PC.clear()
-        _PC[k] = f(p)
-    return _PC[k]
+    k = (kind, p['part'], np.round(p['M'], 5).tobytes()); e = _PC.get(k)
+    if e is None: e = _PC[k] = [f(p), 0]
+    e[1] = _GEN[0]; return e[0]
+def _new_run():
+    """forget what neither this nor the last check used (moving parts leave a new entry at every time point)"""
+    _GEN[0] += 1
+    for k in [k for k, e in _PC.items() if e[1] < _GEN[0] - 2]: del _PC[k]
 def cylinders(p): return _cached('c', p, _cylinders)
 def _cylinders(p):
     d = ldr.part(p['part']); out = []
@@ -117,6 +120,7 @@ def fit(cm, cf):
     return None
 
 def run(P, verbose=True):
+    _new_run()
     P = [p for p in P if not p['part'].startswith('~') or 'ends' in p]     # cables are checked for clashes; their two ends may sit inside plug and device
     rep = {'clashes': [], 'expected': [], 'bad_fits': [], 'unconnected': [], 'bodies': {}, 'gears': []}
     # ---------- connections ----------

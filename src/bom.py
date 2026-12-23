@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 NAMES = {'32009': 'Double-bent beam 1x11.5', '99008': 'Axle 4L, round middle', '3708': 'Axle 12L', '32062': 'Axle 2L', '32064b': 'Technic brick 1x2, cross hole',
  '26910': 'Move Hub (88006)', '26913': 'Boost motor with cable (88008)', '26912': 'Color/distance sensor with cable (88007)',
- '41239': 'Beam 13L', '40490': 'Beam 9L', '32524': 'Beam 7L', '32278': 'Beam 15L', '32140': 'Bent beam 2x4', '2780': 'Friction pin',
+ '41239': 'Beam 13L', '40490': 'Beam 9L', '32524': 'Beam 7L', '32278': 'Beam 15L', '60484': 'T-beam 3x3', '32140': 'Bent beam 2x4', '2780': 'Friction pin',
  '6558': 'Long friction pin 3L', '3749': 'Axle pin (no friction)', '3705': 'Axle 4L', '3706': 'Axle 6L', '44294': 'Axle 7L',
  '3648b': 'Gear 24T (sprocket)', '3873': 'Tread link', '3702': 'Technic brick 1x8', '3700': 'Technic brick 1x2', '6536': 'Cross block 1x2',
  '3460': 'Plate 1x8', '3034': 'Plate 2x8', '3035': 'Plate 4x8', '3020': 'Plate 2x4', '3001': 'Brick 2x4', '3004': 'Brick 1x2', '3008': 'Brick 1x8'}
@@ -22,9 +22,9 @@ def p(q, part, how=''): return (q, part, how)
 SP = lambda: M('Shoulder brick', 'Yes', PRE, p(1, '3702', 'Base part'), p(3, '2780', 'Pressed sideways into the brick; free ends go into the hub'))
 SB = lambda: M('Shoulder base', 'Yes', PRE, (1, SP()), p(1, '3460', 'Studs, on the brick'), p(1, '3034', 'Studs, on the 1x8 plate'))
 CB = lambda: M('Cable clamp', 'Yes', PRE, p(2, '3004', 'Two feet, one at each end'), p(1, '3020', 'Studs, across both feet'))
-FRAME = lambda: M('Track frame', 'Yes: the brace stops the foot beam from turning', LINE, p(1, '41239', 'Upright beam'),
-                  p(1, '40490', 'Foot beam'), p(2, '2780', 'One to the hub, one between the beams'),
-                  (1, M('Brace', 'Yes', PRE, p(1, '32140', 'L-beam outside the foot beam'), p(2, '2780', 'Into the foot beam'), p(1, '6558', 'Through to the upright beam'))))
+FRAME = lambda: M('Track frame', 'Yes: every joint has two pins', LINE, p(1, '41239', 'Upright beam'),
+                  p(1, '2780', 'To the hub'), p(1, '60484', 'T-beam, on the upright beam'), p(2, '6558', 'T-beam to upright beam'),
+                  p(1, '40490', 'Foot beam, on the T-beam'), p(2, '2780', 'Foot beam to T-beam'))
 DRIVE = lambda: M('Drive set', 'No, needs a carrier', LINE, p(3, '3648b', 'Set on the chain-station table'),
                   p(34, '3873', 'Snapped on one by one'))
 TRACK = lambda: M('Track unit', 'Yes; the chain keeps the idler sprockets in line', LINE, (1, FRAME()), p(1, '3706', 'Through the frame, into the hub output'),
@@ -34,18 +34,12 @@ MOTORKIT = lambda: M('Motor kit', 'Yes', KIT, (1, M('Motor base', 'Yes', KIT, (1
                      (2, CB()))
 SENSORKIT = lambda: M('Sensor kit', 'Yes', KIT, (1, SB()), p(1, '3001', 'Spacer, studs on the shoulder base'), p(1, '26912', 'Studs, on the spacer'),
                       p(1, '3035', 'Cable tray, studs on the sensor'), (2, CB()))
-EYE = lambda: M('Floor-sensor module', 'Yes', PRE,
-                (1, M('Sensor bracket', 'Yes: 2L axle in two cross holes', PRE, p(1, '32140', 'Base part'), p(1, '2780', 'Free end goes into the track frame; the frame brace\'s long pin takes the second hole'),
-                      p(1, '32062', 'Cross holes in beam and brick'), p(1, '32064b', 'On the axle'), p(1, '3020', 'Studs, on the brick'))),
-                p(1, '26912', 'Studs, on the bracket plate'),
-                (1, M('Cable post', 'Yes', PRE, p(1, '3008', 'Base part'), p(3, '3460', 'Studs, stacked on the brick'))),
-                p(2, '3020', 'Studs, on the post; close over the cable'))
 ARM = lambda: (p(1, '32009', 'Base part, cross holes at both ends'), p(1, '99008', '4L axle with round middle: into the motor, through the beam'),
                p(1, '3708', 'Cross axle to the robot\'s centre line'))
 HOOK = lambda: M('Hook tool', 'Yes', TOOL, *ARM(), p(1, '32140', 'Hook, on the cross axle'))
 GRIPT = lambda: M('Gripper tool', 'Yes', TOOL, *ARM(), p(2, '32064b', 'On the cross axle; clutch onto the studs of a brick'))
 ROBOTS = {'Builder': M('Builder robot', '', '', p(1, '26910', 'Core; batteries and program go in first'), (2, TRACK()), (1, MOTORKIT()), (1, SENSORKIT()), (1, GRIPT())),
-          'Tug': M('Tug robot', '', '', p(1, '26910', 'Core; batteries and program go in first'), (2, TRACK()), (1, MOTORKIT()), (1, EYE()), (1, HOOK()))}
+          'Tug': M('Tug robot', '', '', p(1, '26910', 'Core; batteries and program go in first'), (2, TRACK()), (1, MOTORKIT()), (1, SENSORKIT()), (1, HOOK()))}
 
 def flat(robot):
     """rows: level, kind, name, part, qty per parent, total per robot, parent row index, how / holds, where"""
@@ -68,8 +62,7 @@ def model_counts(robot):
     P = asm2.P; P.clear(); I = np.eye(4)
     worker2.build(M0=I, tag='r', body='r', P=P, modules={'core', 'trackL', 'trackR'})
     periph.kit('A', 'motor', periph.M0REF_INV, 'r')
-    if robot == 'Builder': periph.kit('B', 'sensor', periph.M0REF_INV, 'r')
-    else: lowmods.eye_on_unit(I, 'r')
+    periph.kit('B', 'sensor', periph.M0REF_INV, 'r')
     shoulder.tool(I, 0.0, 'grip' if robot == 'Builder' else 'hook', body='r')
     return collections.Counter(q['part'] for q in P if not q['part'].startswith('~') and q['part'] != '23816a')
 

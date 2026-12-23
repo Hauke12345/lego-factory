@@ -61,8 +61,7 @@ def duo(t):
         ang = a1*w(.8 + k, 2.6 + k) - 60*w(4 + k, 5 + k) + 60*w(5.4 + k, 6.4 + k)
         worker2.build(M0=M, tag='rob', body='r', P=P, modules={'core', 'trackL', 'trackR'}, track_phase=shoulder.D_STOP)
         periph.kit('A', 'motor', M @ periph.M0REF_INV, 'r')
-        if cfg == 'builder': periph.kit('B', 'sensor', M @ periph.M0REF_INV, 'r')
-        else: lowmods.eye_on_unit(M, 'r')
+        periph.kit('B', 'sensor', M @ periph.M0REF_INV, 'r')
         shoulder.tool(M, 0.0, tools.KIND[cfg], body='r', a=ang)
         for p in P[n0:]: p['name'] = f'{cfg}_{p["name"]}'
     return P

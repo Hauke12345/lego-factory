@@ -22,8 +22,8 @@ lcheck.RESTING.update({'bwag': 'rolls on the rails', 'swag': 'rolls on the rails
                        'hplung': 'slides in the build-wagon walls', 'splung': 'slides in the supply-wagon walls',
                        'part': 'held by the supply tooling'})
 
-STAGES = ['pin', 'vbeam', 'hbeam', 'axles', 'driveset']
-_GROUPS = {'pin': ('_pin',), 'vbeam': ('_vbeam',), 'hbeam': ('_hbeam', '_pin2', '_brace', '_brp'), 'axles': ('_drv_ax', '_id_ax'),
+STAGES = ['vbeam', 'tee', 'hbeam', 'axles', 'driveset']
+_GROUPS = {'vbeam': ('_vbeam', '_pin'), 'tee': ('_tee', '_tpin'), 'hbeam': ('_hbeam', '_hpin'), 'axles': ('_drv_ax', '_id_ax'),
            'driveset': ('_spr_', '_link')}
 def unit_parts(Mu, stages, tag='u', body='unit', chain=None):
     """the unit's parts for the given stages, robot frame mapped by Mu. chain: list of link matrices (robot frame) if threading."""
@@ -32,7 +32,6 @@ def unit_parts(Mu, stages, tag='u', body='unit', chain=None):
     for q in Q:
         n = q['name'][len(tag) + 4:] if False else q['name'].split('tkL', 1)[1]
         st = next((s for s, keys in _GROUPS.items() if any(n.startswith(k) for k in keys)), None)
-        if n == '_pin2': st = 'hbeam'
         if st is None or st not in stages: continue
         out.append(q)
     return out
@@ -78,9 +77,6 @@ def build_wagon(sx, eh=0.0, body='bwag', pb='hplung'):
         a(f'stub{i}', '3708', LBG, T(sx + dx, Y0, -38) @ ROTZ)
         for z in (-115, -105, 35): a(f'sb{i}_{z}', '32123a', YEL, T(sx + dx, Y0, z))
     a('holder', '32316', DBG, T(sx + 40, Y0, 50) @ BEAMX)                                  # holds the hub pin's inner half (hole sx+60)
-    for y in (-210, -290):                                                                 # hbeam stops (hbeam can't swing about pin2)
-        a(f'stop{y}', '50451', BLK, T(sx - 140, y, -60) @ ROTZ)
-        a(f'stopb{y}', '32123a', RED, T(sx - 140, y, 95))
     # handover plungers: pads on the vbeam's inner face (sx-40, sx-140), axle tip on the hub pin's inner end (sx+60)
     f = lambda n, p, c, M: a(n, p, c, M, pb)
     for dx in (-40, -140):
@@ -110,20 +106,8 @@ def wall_holes(sx, name, pts, body='swag', zs=(250, 310)):
                 y -= 8; gap -= 8; k += 1
             add(f'{name}_w{z}_{k}', '3703', YEL, T(xc, y - 24, z), body); y -= 24; k += 1
 
-def supply_pin(sx, e, body='swag', pb='splung'):
-    """hub pin: outer half in a thin liftarm on the plungers; pushed into the build wagon's holder."""
-    n = 'sp0'; supply_base(sx, n, body)
-    wall_holes(sx, n, [(20, Y0), (100, Y0)], body)
-    f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
-    f('hold', '32065', DBG, T(sx + 60, Y0, 75 + e) @ BEAMX)                               # thin 7L: holes sx .. sx+120
-    for dx in (20, 100):
-        f(f'pl{dx}', '50451', BLK, T(sx + dx, Y0, 220 + e) @ ROTZ)                         # 60 .. 380
-        for z in (65, 85): f(f'b{dx}_{z}', '32123a', YEL, T(sx + dx, Y0, z + e))
-        for z in (345, 375): f(f'yb{dx}_{z}', '32123a', YEL, T(sx + dx, Y0, z + e))
-    f('yoke', '40490', RED, T(sx + 60, Y0, 360 + e) @ BEAMX)
-
 def supply_vbeam(sx, e, body='swag', pb='splung'):
-    n = 'sp1'; supply_base(sx, n, body)
+    n = 'sp0'; supply_base(sx, n, body)
     wall_holes(sx, n, [(40, Y0), (-60, Y0)], body)
     f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
     for dx in (40, -60):
@@ -132,15 +116,34 @@ def supply_vbeam(sx, e, body='swag', pb='splung'):
         for z in (355, 385): f(f'yb{dx}_{z}', '32123a', YEL, T(sx + dx, Y0, z + e))
     f('yoke', '32524', RED, T(sx - 20, Y0, 370 + e) @ BEAMX)                               # 7L: sx-80 .. sx+40
 
+def supply_tee(sx, e, body='swag', pb='splung'):
+    """T-beam with its two pins: a second T on two rods is the tool; two short axles through its crossbar enter the free holes of the part."""
+    n = 'sp1'; supply_base(sx, n, body)
+    wall_holes(sx, n, [(-160, Y0), (-120, Y0), (-40, Y0)], body)
+    f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
+    f('tool', '60484', RED, T(sx - 120, Y0, 130 + e) @ TOOLT)                              # holes x sx-160 (crossbar) .. sx-120, z 120 .. 140
+    for x in (-160, -120):
+        f(f'pl{x}', '50451', BLK, T(sx + x, Y0, (260 if x < -130 else 282) + e) @ ROTZ)     # tips 100 / 122 (behind the pin's tail)
+        f(f'pb{x}', '32123a', YEL, T(sx + x, Y0, 145 + e))
+        for z in (355, 385): f(f'yb{x}_{z}', '32123a', YEL, T(sx + x, Y0, z + e))
+    for y in (-230, -270):
+        f(f'tip{y}', '4519', BLK, T(sx - 160, y, 115 + e) @ ROTZ)                          # 85 .. 145: 15 deep in the part
+        f(f'tb{y}', '32123a', YEL, T(sx - 160, y, 145 + e))
+    for y in (-230, Y0, -270): f(f'tpad{y}', '3713', RED, T(sx - 160, y, 110 + e))         # full bushes: push the part's crossbar
+    f('pl-40', '3708', BLK, T(sx - 40, Y0, 280 + e) @ ROTZ)                                # 160 .. 400: guides the yoke's free end
+    for z in (355, 385): f(f'yb-40_{z}', '32123a', YEL, T(sx - 40, Y0, z + e))
+    f('yoke', '32524', RED, T(sx - 100, Y0, 370 + e) @ BEAMX)                             # 7L: sx-160 .. sx-40, pushed at sx-80
+TOOLT = np.array([[0, 0, -1, 0], [1, 0, 0, 0], [0, -1, 0, 0], [0, 0, 0, 1.0]])            # 60484 with the stem along +x, crossbar upright at x -40
+
 def supply_hbeam(sx, e, body='swag', pb='splung'):
     n = 'sp2'; supply_base(sx, n, body)
     wall_holes(sx, n, [(-160, -290), (-160, -330)], body)
     f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
     for y in (-290, -330):
-        f(f'pl{y}', '50451', BLK, T(sx - 160, y, 242 + e) @ ROTZ)                          # tip 82
-        f(f'pad{y}', '32123a', RED, T(sx - 160, y, 105 + e))
-        for z in (355, 385): f(f'yb{y}_{z}', '32123a', YEL, T(sx - 160, y, z + e))
-    f('yoke', '32316', RED, T(sx - 160, -290, 370 + e) @ BEAMY)                           # 5L: -330 .. -250 (lower end in the pusher face band)
+        f(f'pl{y}', '50451', BLK, T(sx - 160, y, 262 + e) @ ROTZ)                          # tip 102
+        f(f'pad{y}', '32123a', RED, T(sx - 160, y, 125 + e))
+        for z in (375, 405): f(f'yb{y}_{z}', '32123a', YEL, T(sx - 160, y, z + e))
+    f('yoke', '32316', RED, T(sx - 160, -290, 390 + e) @ BEAMY)                           # 5L: -330 .. -250 (lower end in the pusher face band)
 
 def supply_axles(sx, e, body='swag', pb='splung'):
     """each axle's outer end sits in a round-hole sleeve, end to end with a coaxial plunger tip in the same hole. The idler
@@ -154,7 +157,7 @@ def supply_axles(sx, e, body='swag', pb='splung'):
         f(f'pc{x}_{y}', '3708', BLK, T(sx + x, y, 280 + e) @ ROTZ)                         # 160 .. 400 (tip inside the sleeve hole)
         f(f'pcb{x}_{y}', '32123a', YEL, T(sx + x, y, 175 + e))
     for x, y in ties:
-        f(f'pt{x}_{y}', '3708', BLK, T(sx + x, y, 260 + e) @ ROTZ)                         # 140 .. 380
+        f(f'pt{x}_{y}', '3708', BLK, T(sx + x, y, 252 + e) @ ROTZ)                         # 132 .. 372 (clears the neighbour pusher's rail)
         for z in (145, 175): f(f'ptb{x}_{y}_{z}', '32123a', YEL, T(sx + x, y, z + e))
     f('sleeveI', '40490', DBG, T(sx - 160, -250, 160 + e) @ BEAMY)                         # 9L vertical: holes -330 .. -170
     f('sleeveD', '43857', DBG, T(sx - 90, Y0, 160 + e) @ BEAMX)                            # 2L: holes sx-100, sx-80
@@ -189,7 +192,7 @@ def supply_sprockets(sx, e, body='swag', pb='splung', name='sp4'):
     f('pl', '23948', BLK, T(sx - 140, Y0, 286 + e) @ ROTZ)                                 # 11L: 176 .. 396
     for z in (181, 211, 365, 395): f(f'plb{z}', '32123a', YEL, T(sx - 140, Y0, z + e))
 
-SUPPLY = {'pin': supply_pin, 'vbeam': supply_vbeam, 'hbeam': supply_hbeam, 'axles': supply_axles, 'driveset': supply_sprockets}
+SUPPLY = {'vbeam': supply_vbeam, 'tee': supply_tee, 'hbeam': supply_hbeam, 'axles': supply_axles, 'driveset': supply_sprockets}
 def station_state(sx, stage, e, unit_body='unit'):
     """build wagon at sx with all stages before `stage` done, the stage's parts e out on the supply wagon."""
     k = STAGES.index(stage)

@@ -13,7 +13,7 @@ from asm2 import T, R, add, P, LBG
 from line1 import PXE, X2, flapM, arm_angle, fpallet, standup_station
 
 CFG = {'builder': dict(kcfg={'A': 'motor', 'B': 'sensor'}, eye=False, tool='grip'),
-       'tug':     dict(kcfg={'A': 'motor'}, eye=True, tool='hook')}
+       'tug':     dict(kcfg={'A': 'motor', 'B': 'sensor'}, eye=False, tool='hook')}
 PXK, RUNK, RUN = line2.PXK, line2.RUNK, line2.RUN
 BASE_TAKEN = line2.BASE_TAKEN
 TH0 = line2.TH0

@@ -13,14 +13,13 @@ EYE_ROT = col3((1, 0, 0), (0, 0, 1), (0, -1, 0))          # colour sensor lookin
 EYE_POS = (20.0, -31.0, -102.0)                            # in front of the chest, below the hub's bottom edge
 
 def eye_bracket(a, sx=1):
-    """belly sensor carried by the right track unit: L-liftarm on the outside of the track beam (holes y -51, -31),
-    reaching forward to a 2L axle into a Technic brick with a cross hole, which carries a 2x4 plate; the sensor's back sits on the plate."""
-    # L-liftarm 32140: long leg local z (axle end at 0 .. corner at 60), short leg local x to (20, 0, 60); holes along local y
-    # placed with the corner at (90, -51, 0), short leg down to y -31, long leg forward to its axle end at z -60
+    """belly sensor carried by the right track unit: L-liftarm on the outside of the track's T-beam (holes y -51, -31),
+    reaching forward to a 3L axle into a Technic brick with a cross hole, which carries a 2x4 plate; the sensor's back sits on the plate."""
+    # L-liftarm 32140 outside the track's T-beam, on the tails of its two long pins: corner at (110, -51, 0), short leg down to y -31, long leg forward to its
+    # cross hole at z -60; holes along x
     Lm = np.eye(4); Lm[:3, 0] = (0, 1, 0); Lm[:3, 1] = (-1, 0, 0); Lm[:3, 2] = (0, 0, 1)
-    a('eb_L', '32140', DBG, T(90, -51, -60) @ Lm)
-    a('eb_pin-51', '2780', BLK, T(80, -51, 0))                              # its lower hole takes the track brace's long pin (worker2)
-    a('eb_axp', '32062', BLK, T(80, -51, -60))                              # 2L axle in two cross holes: the bracket cannot tip
+    a('eb_L', '32140', DBG, T(110, -51, -60) @ Lm)
+    a('eb_axp', '4519', BLK, T(90, -51, -60))                               # 3L axle in two cross holes: the bracket cannot tip
     a('eb_brick', '32064b', DBG, T(70, -51, -70) @ col3((0, 1, 0), (0, 0, 1), (1, 0, 0)))
     a('eb_plate', '3020', DBG, T(40, -51, -78) @ col3((1, 0, 0), (0, 0, 1), (0, -1, 0)))
     a('eye', '26912', WHT, T(*EYE_POS) @ EYE_ROT)
