@@ -142,7 +142,7 @@ def shook_peg(hook):
 def shook_module(a, add_cable=None, hook=SH_UP, body_hook='hook'):
     Y0 = _asm2.Y0
     a('sk_brick', '3702', DBG, KIT_G @ T(160, Y0 - 10, 70))
-    for x in (100, 120, 140): a(f'sk_pin{x}', '2780', BLK, KIT_G @ T(x, Y0, 60) @ R('y', 90))
+    for x in (100, 120, 140): a(f'sk_pin{x}', '3673', LBG, KIT_G @ T(x, Y0, 60) @ R('y', 90))
     for y in (-371, -411):
         a(f'sk_beam{y}', '32524', DBG, T(-90, y, 60) @ R('z', 90))                 # 7L, holes along x at z 0 .. 120
         for z in (0, 120): a(f'sk_bpin{y}_{z}', '2780', BLK, T(-80, y, z))

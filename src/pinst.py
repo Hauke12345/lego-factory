@@ -1,5 +1,5 @@
 """Pin press for the shoulder bricks: while the parts train of the kit press stands at its resting place, a second small wagon beside it
-pushes the three friction pins sideways into the 1x8 brick that waits on the train (canonical frame of kitst.py, side A geometry).
+pushes the three smooth pins sideways into the 1x8 brick that waits on the train (canonical frame of kitst.py, side A geometry).
 
   pin wagon : a thin 7L beam holds the pins by 10 of their 20 LDU long tails and pushes on their collars; the brick takes the other half
               20 deep, so the pins stay in the brick when the beam goes back. Four rods in Technic bricks carry the frame.
@@ -33,7 +33,7 @@ def wagon(add_, sx, e, full):
     f('hold', '32065', RED, T(120, YH, 55) @ BEAMX)
     f('yoke', '32524', DBG, T(120, YH - 140, -180) @ BEAMX)
     if full:
-        for x in PINX: add_(f'pin{x:.0f}', '2780', BLK, T(sx - 120 + x, YH, 60 - e) @ Rz, 'part')
+        for x in PINX: add_(f'pin{x:.0f}', '3673', LBG, T(sx - 120 + x, YH, 60 - e) @ Rz, 'part')
 # ---- sequence (w as in kitst.state)
 def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
 T_PUSH, T_RET, T_OFF, T_ON = (16.6, 17.9), (17.9, 18.8), (19.1, 21.6), (14.0, 16.4)        # in and out only while the parts train rests: its loco gear would meet the pins
@@ -43,6 +43,8 @@ def state(w, tot=41.0):
     th = np.pi - (np.pi - TH_END)*r(T_PUSH) if w < T_PUSH[1] else TH_END + (np.pi - TH_END)*r(T_RET)
     return dict(theta=th, e=e_of(th), pinned=w >= T_PUSH[1], off=AWAY*(1 - r(T_ON) + r(T_OFF)), full=13.7 < w < T_PUSH[1])
 def x_brick(kind): return kitst.stop_x(kind, 'device') + kitst.REST - kitst.stop_x(kind, 'brick')      # shift of the brick (kit x 160) when the train rests
+def z_stop(side, kind):
+    w = x_brick(kind) + 160.0 + kitst.C0; return 20*round(((w if side == 'A' else -w) - 90)/20) + 10       # the resting brick's centre in the world, minus half the stop
 XS0, LP = 5020.0, 9*SEG
 rails.DRIVE_SIDE.update(PA=-1, PB=1)
 for _s, _g in (('A', 1), ('B', -1)):
@@ -57,6 +59,8 @@ def station(side, kind, st, G):
     shoulder_pusher(st['theta'], X, side)
     if side == 'B': kitst.mirror(n0)
     for p in P[n0:]: p['M'] = G @ p['M']
+    import stops                                                                                 # ground stop behind the resting brick wagon, on the stud grid
+    stops.pin_stop(stops.frame((kitst.KX + 80.0, z_stop(side, kind)), 0.0, (0, 1), (-1, 0)), f'stP{side}')
     lane = 'P' + side
     def bld(sx0):
         n1 = len(P)

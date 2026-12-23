@@ -1,6 +1,6 @@
 """The robot family on the common chassis, and two small working scenes that prove the parallel-link arms (arms.py) can do their job.
 All robots share hub, track units, motor kit and sensor kit; only the tool differs: builder (grip), tug (hook), placer, lifter
-(the last two also carry a counterweight brick low on the back).
+(no counterweight; the lifter's load is limited to 11 g instead).
   build('placer', t) : picks bricks one by one and lays a small wall on the baseplate          (0 .. DUR['placer'] s)
   build('lifter', t) : lifts a crate off the ground, drives on, sets it on a table             (0 .. DUR['lifter'] s)
 The robot drives along -z; while the arm swings the tracks correct the reach, so the tool goes straight up and down over a joint.
@@ -9,7 +9,7 @@ import numpy as np
 import asm2, worker2, periph, shoulder, arms, lcheck
 from asm2 import T, R, add, P, LBG, DBG, BLK, RED, YEL, ORG, BLU
 KINDS = {'builder': 'grip', 'tug': 'hook', 'placer': 'place', 'lifter': 'fork'}
-WEIGHT = {'placer', 'lifter'}                       # the long arm needs a counterweight (sim/balance.py)
+WEIGHT = set()                                      # no counterweight: the line cannot fit one. The lifter keeps 8 mm of tipping margin with a load of 11 g (the crate), its limit (sim/balance.py)
 _e = lambda x: 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
 def robot(kind, M, a=0.0, phase=0.0, body='robot', tag='rob'):
     worker2.build(M0=M, tag=tag, body=body, P=P, modules={'core', 'trackL', 'trackR'}, track_phase=phase)
@@ -60,8 +60,8 @@ def crate(z, y, body):
     for s in (-1, 1): add(f'crt_run{s}', '3010', BLU, T(x + 50*s, y - 24, z) @ R('y', 90), body)
     add('crt_floor', '3032', DBG, T(x, y - 32, z), body)
     for s in (-1, 1):
-        add(f'crt_w{s}', '3009', YEL, T(x, y - 56, z + 30*s), body)
-        add(f'crt_e{s}', '3004', YEL, T(x + 50*s, y - 56, z) @ R('y', 90), body)
+        add(f'crt_w{s}', '3666', YEL, T(x, y - 40, z + 30*s), body)
+        add(f'crt_e{s}', '3023', YEL, T(x + 50*s, y - 40, z) @ R('y', 90), body)
 XL = 10.0                                           # lifter's centre line: the crate's studs line up
 def build(kind, t):
     P.clear(); lcheck.RESTING.update({'load': 'on the tool', 'robot': 'stands on its tracks'})

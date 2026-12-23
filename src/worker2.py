@@ -75,12 +75,12 @@ def build(st=None, M0=np.eye(4), tag='w', body='worker', P=None, gun=True, track
         s = 'L' if sx < 0 else 'R'
         yh = hub_pt(0, 0, -20)[1]                                        # middle side hole height (-231)
         a(f'tk{s}_vbeam', '41239', DBG, T(70*sx, yh + 120 - 20, 0) @ ux([0, 1, 0]))   # holes -251..-11, pinned at -231
-        a(f'tk{s}_pin', '2780', BLK, T(60*sx, yh, 0))
+        a(f'tk{s}_pin', '3673', LBG, T(60*sx, yh, 0))
         # foot: a T-beam on two pins, the 9L foot beam on two more: one pin alone let the body rock on its tracks (sim/rigid.py)
         a(f'tk{s}_tee', '60484', LBG, T(90*sx, Y_ID - 40, 0) @ TEE)
-        for y in (20, 40): a(f'tk{s}_tpin{y}', '6558', BLK, T(90*sx, Y_ID - y, 0) @ (np.eye(4) if sx > 0 else R('z', 180)))   # tails stick out: the tug's eye bracket sits there
+        for y in (20, 40): a(f'tk{s}_tpin{y}', '32556', LBG, T(90*sx, Y_ID - y, 0) @ (np.eye(4) if sx > 0 else R('z', 180)))   # tails stick out: the tug's eye bracket sits there
         a(f'tk{s}_hbeam', '40490', DBG, T(110*sx, Y_ID, 0) @ ux([0, 0, 1]))
-        for z in (-20, 20): a(f'tk{s}_hpin{z}', '2780', BLK, T(100*sx, Y_ID, z))
+        for z in (-20, 20): a(f'tk{s}_hpin{z}', '3673', LBG, T(100*sx, Y_ID, z))
         a(f'tk{s}_drv_ax', '32073', BLK, T(93*sx, Y_OUT, 0))              # 5L: x 43..143, 17 deep in the hub output; short, so the unit can drive under a waiting chain
         for z in (-Z_ID, Z_ID): a(f'tk{s}_id_ax{z}', '4519', BLK, T(117*sx, Y_ID, z))
         for (y, z, nm) in ((Y_OUT, 0, 'drv'), (Y_ID, -Z_ID, 'idf'), (Y_ID, Z_ID, 'idb')):

@@ -116,7 +116,7 @@ def _path():
     for t1 in (1, -1):
         q = rails.Path((XS - rails.RC, ZE - rails.RC - 10*SEG), (0.0, 1.0)); q.S(10*SEG).A(np.pi/2, t1)
         if abs(q.p[0] - XS) < 1 and abs(q.p[1] - ZE) < 1: break
-    q.S(5*SEG).A(np.pi/2, t1).S(7*SEG); assert q.h[1] < -0.99, q.h
+    q.S(4*SEG).A(np.pi/2, t1).S(8*SEG); assert q.h[1] < -0.99, q.h
     return q
 rails._PATHS['G'] = _path()
 rails.LANE_DEF['G'] = (ZE, 1.0); rails.DRIVE_SIDE['G'] = -1
@@ -143,8 +143,10 @@ def state(ta, kind):
     st['full'] = set(al) - st['done'] if ta < TE + 9.0 else set(al)
     return st
 def layout(taken):
+    import stops; stops.reserve(taken, *stops.ROBOT_FOOT)
     rails.track('G'); rails.tiles('G', taken); return rails.baseplates('G')
 def station(st):
+    import stops; stops.press_stop(False)
     kind = st['kind']; n0 = len(P); shoulder.pusher(st['theta'], XP, ZM=ZMP, side='B', tag='E', rc=RC, risers=3); S = steps(kind)
     for k, s in enumerate(S):
         def bld(sx0, s=s, k=k):

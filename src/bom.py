@@ -1,4 +1,4 @@
-"""Hierarchical bill of materials of the four robots the line makes (builder, tug, placer, lifter; the last two without their counterweight brick), down to single LEGO parts.
+"""Hierarchical bill of materials of the four robots the line makes (builder, tug, placer, lifter), down to single LEGO parts.
 The tree is written by hand (grouping = what can be made and carried as one piece); the part counts are checked against the
 robot models (worker2 / periph / mods), so the BOM cannot drift from the design unnoticed.
 A cable and its plug belong to the motor / sensor they hang on (one purchased part), so they are not counted separately.
@@ -19,12 +19,12 @@ KIT = 'Kit press'
 
 def M(name, holds, where, *kids): return dict(name=name, holds=holds, where=where, kids=list(kids))
 def p(q, part, how=''): return (q, part, how)
-SP = lambda: M('Shoulder brick', 'Yes', 'Pin press', p(1, '3702', 'Base part'), p(3, '2780', 'Pressed sideways into the brick; free ends go into the hub'))
+SP = lambda: M('Shoulder brick', 'Yes', 'Pin press', p(1, '3702', 'Base part'), p(3, '3673', 'Pressed sideways into the brick; free ends go into the hub'))
 SB = lambda: M('Shoulder base', 'Yes', KIT, (1, SP()), p(1, '3460', 'Studs, on the brick'), p(1, '3034', 'Studs, on the 1x8 plate'))
 CB = lambda: M('Cable clamp', 'Yes', KIT, p(2, '3004', 'Two feet, one at each end'), p(1, '3020', 'Studs, across both feet'))
 FRAME = lambda: M('Track frame', 'Yes: every joint has two pins', LINE, p(1, '41239', 'Upright beam'),
-                  p(1, '2780', 'To the hub'), p(1, '60484', 'T-beam, on the upright beam'), p(2, '6558', 'T-beam to upright beam'),
-                  p(1, '40490', 'Foot beam, on the T-beam'), p(2, '2780', 'Foot beam to T-beam'))
+                  p(1, '3673', 'To the hub'), p(1, '60484', 'T-beam, on the upright beam'), p(2, '32556', 'T-beam to upright beam'),
+                  p(1, '40490', 'Foot beam, on the T-beam'), p(2, '3673', 'Foot beam to T-beam'))
 DRIVE = lambda: M('Drive set', 'No, needs a carrier', 'Chain station', p(3, '3648b', 'Set on the chain-station table'),
                   p(34, '3873', 'Snapped on one by one'))
 TRACK = lambda: M('Track unit', 'Yes; the chain keeps the idler sprockets in line', LINE, (1, FRAME()), p(1, '32073', 'Through the upright beam, into the hub output'),
@@ -38,11 +38,11 @@ ARM = lambda: (p(1, '32009', 'Base part, cross holes at both ends'), p(1, '99008
                p(1, '3708', 'Cross axle to the robot\'s centre line'))
 HOOK = lambda: M('Hook tool', 'Yes', TOOL, *ARM(), p(1, '32140', 'Hook, on the cross axle'))
 GRIPT = lambda: M('Gripper tool', 'Yes', TOOL, *ARM(), p(2, '32064b', 'On the cross axle; clutch onto the studs of a brick'))
-ARMS = lambda: (p(1, '32316', 'On the motor face, with two pins'), p(2, '2780', 'Base beam to motor'), p(1, '99008', '4L axle with round middle: motor to crank'),
-                p(1, '32271', 'Crank, cross hole on the axle'), p(2, '2780', 'Crank to upper link'), p(2, '32278', 'Upper and lower link'), p(1, '32556', 'Lower link pivot on the base beam'),
+ARMS = lambda: (p(1, '32316', 'On the motor face, with two pins'), p(2, '3673', 'Base beam to motor'), p(1, '99008', '4L axle with round middle: motor to crank'),
+                p(1, '32271', 'Crank, cross hole on the axle'), p(2, '3673', 'Crank to upper link'), p(2, '32278', 'Upper and lower link'), p(1, '32556', 'Lower link pivot on the base beam'),
                 p(2, '3673', 'Link pivots on the upright beam'), p(1, '40490', 'Upright beam'))
-PLACE = lambda: M('Placer arm', 'Yes', 'Arm press', *ARMS(), p(1, '32526', 'L-beam on the upright beam'), p(2, '2780', 'L-beam to upright beam'), p(2, '2780', 'Brick to L-beam'), p(1, '3701', 'Clutch onto a row of four studs'))
-FORK = lambda: M('Lifter arm', 'Yes', 'Arm press', *ARMS(), p(2, '32526', 'Fork, two L-beams side by side'), p(2, '6558', 'Fork to upright beam'))
+PLACE = lambda: M('Placer arm', 'Yes', 'Arm press', *ARMS(), p(1, '32526', 'L-beam on the upright beam'), p(2, '3673', 'L-beam to upright beam'), p(2, '3673', 'Brick to L-beam'), p(1, '3701', 'Clutch onto a row of four studs'))
+FORK = lambda: M('Lifter arm', 'Yes', 'Arm press', *ARMS(), p(2, '32526', 'Fork, two L-beams side by side'), p(2, '32556', 'Fork to upright beam'))
 def BODY(tool): return (p(1, '26910', 'Core; batteries and program go in first'), (2, TRACK()), (1, MOTORKIT()), (1, SENSORKIT()), (1, tool))
 ROBOTS = {'Placer': M('Placer robot', '', '', *BODY(PLACE())), 'Lifter': M('Lifter robot', '', '', *BODY(FORK())),
           'Builder': M('Builder robot', '', '', p(1, '26910', 'Core; batteries and program go in first'), (2, TRACK()), (1, MOTORKIT()), (1, SENSORKIT()), (1, GRIPT())),

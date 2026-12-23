@@ -12,6 +12,8 @@ def C(x, y, z): return (-1710.0 + z, y, 5292.0 - x)           # chain station, s
 # shot: (t0, t1, seconds on screen, camera from, camera to, target from, target to, lens, cull radius)
 RXs = -3201.5
 SHOTS = {
+ 'push':     (40.6, 45.0, 7.0, (-560, -760, 3270), (-700, -700, 3330), (-1240, -200, 3660), (-1340, -210, 3660), 38, 1200),
+ 'stop':     (4.0, 9.6, 6.0, (-4060, -1150, 1300), (-4200, -1100, 1350), (-4820, -380, 330), (-4850, -400, 330), 36, 1500),
  'tpress':   (1.6, 13.6, 13.0, (-4500, -1050, -720), (-4560, -980, -560), (-4900, -470, 120), (-4900, -520, 130), 40, 1400),
  'armp':     (2.0, 31.0, 16.0, (-4260, -1000, -640), (-4420, -930, -560), (-5000, -430, 180), (-5030, -430, 190), 38, 1700),
  'toolp':    (32.6, 41.0, 8.0, (RXs - 1250, -1040, 420), (RXs - 1200, -900, -40), (RXs - 130, -360, 90), (RXs - 170, -340, 60), 38, 1500),
@@ -57,7 +59,7 @@ def rename(shot, n):
     if n.startswith('ut_') : return n
     return n
 T34 = (7.62, 8.37)                                 # link 34 is next in the queue / is in
-CFG = {'over': 'placer', 'armp': 'placer', 'toolp': 'placer', 'toolt': 'tug', 'tpress': 'tug'}
+CFG = {'stop': 'tug', 'over': 'placer', 'armp': 'placer', 'toolp': 'placer', 'toolt': 'tug', 'tpress': 'tug'}
 def family(t):
     """the four robots side by side on baseplates, trying their arms"""
     import asm2, variants

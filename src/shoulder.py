@@ -73,8 +73,21 @@ def pusher(theta, XM, ZM=ZM, side='A', tag='U', rc=40, risers=2):
     rs = next(p for p in new if p['name'].endswith('pb_riser')); [add(rs['name'] + str(k + 2), rs['part'], rs['col'], T(0, -24*(k + 1), 0) @ rs['M'], rs['body']) for k in range(risers)]; new = P[n0:]
     base = [p for p in new if p['body'] == 'frame' and abs(p['M'][1, 3] + 24) < 0.5 and p['part'] in ('2465', '3010')]
     for p in new: p['M'] = T(0, -DY_PUSH, 0) @ p['M']
-    for p in base:                                                    # pedestal: the lowest layer repeated six times underneath
-        for k in range(int(DY_PUSH//24)): add(p['name'] + f'_ped{k}', p['part'], DBG if k % 2 else LBG, T(0, DY_PUSH - 24*k, 0) @ p['M'], 'frame')
+    BY = {320: '2465', 160: '3008', 120: '3009', 80: '3010', 40: '3004'}
+    for p in base:                                                    # pedestal: fourteen more courses underneath
+        for k in range(int(DY_PUSH//24)):
+            M, c = T(0, DY_PUSH - 24*k, 0) @ p['M'], DBG if k % 2 else LBG; nm = p['name'] + f'_ped{k}'
+            if p['part'] != '2465': add(nm, p['part'], c, M, 'frame'); continue
+            hub = '_pfw' in p['name']; z0, ext = (0, EXT[k]) if hub else (120, EXT[k] and EXT[k] - 40)          # a push of 20 N up there wants to tip the tower over backwards: the walls reach further back lower down
+            if k % 4 == 2: seq = [(z0, 160)] + ([(160, 120)] if hub else []) + [(320, 120 if not hub else 0)]       # every fourth course ties the two walls together
+            elif k % 2 and ext >= 80: seq = [(z0, 80), (z0 + 80, 320)]
+            else: seq = [(z0, 320)]
+            end = 320 if hub else 440; done = seq[-1][0] + seq[-1][1] if seq[-1][1] else 320
+            seq.append((done, end + ext - done))
+            for a_, L in seq:                                          # brick local x runs along the pusher's -z; the brick's own centre: z 160 (hub wall), 280 (bearing wall)
+                if L: add(nm + f'_{a_}', BY[int(L)], c, M @ T((160 if hub else 280) - a_ - L/2, 0, 0), 'frame')
+            if k % 4 == 2 and hub: sx = 1 if p['name'].endswith('_50') else -1; add(nm + 't', '3002', c, M @ T(-140, 0, 20*sx) @ R('y', 90), 'frame')
+EXT = (160, 160, 160, 160, 160, 120, 120, 120, 80, 80, 80, 80, 40, 0)
 
 def e_of(theta):
     return float(np.clip(asm2.face_z(theta, ZM) - ZEND, 0, TR))
@@ -111,6 +124,7 @@ S_WAIT = 300.0
 def station(st):
     """st: ucart (path parameter of the tool wagon), utheta, ue (plunger offset), tool_on_wagon, tool (kind), robot_M_station."""
     e = st['ue']; x0 = sx_stop(st['tool']); arm = st['tool'] in ARMS
+    import stops; stops.robot_stop()
     def build(sx):
         if arm: import armst; armst.carrier(sx, e)
         else: carrier(sx, e)

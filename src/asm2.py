@@ -109,23 +109,74 @@ def carrier(side, sx, e):
     for dx in (60, -100):
         for z in (355, 385): a(f'pl_b{dx}_{z}', '32123a', YEL, T(sx + dx, Y0, (z + e)*s), pb)
 
-# ---------------------------------------------------------------- crank pusher (reuses the verified cell mechanism)
-_PUSH = ('hub', 'ped', 'jump', 'bcol', 'ledge', 'rail_', 'tile_L', 'pb', 'cr_', 'lk_')
+# ---------------------------------------------------------------- crank pusher
+# Both hub motors drive the pusher, one crank on each side, each geared down 5:1 (8T on the motor, 40T on the crank axle).
+# Directly driven, one crank gave only 4-9 N where the pins go in (sim/forces.py); this gives four to five times that per side, and no yaw.
+_KEEP = ('jump', 'bcol', 'ledge', 'rail_', 'tile_L', 'pb')
+ZHUB = 230                 # hub centre in the pusher's frame: its outputs sit 60 behind the crank axles (8T/40T centre distance)
+GEAR, GEAR_EFF = 5.0, 0.85
 _cache = {}
 def _cell_pusher(theta, rc=40):
+    theta = -theta                       # push with the crank going over the top: the rod then presses the pusher onto its ledge and the gears press the hub onto its studs
     k = (round(float(theta), 6), rc)
     if k not in _cache:
-        out = []; rc0 = cell.RC; cell.RC = rc
-        for p in cell.build(dict(theta=theta)):
-            n = p['name']
-            if n == 'pb_tile' or not n.startswith(_PUSH) or (rc == 60 and n == 'rail_L1'): continue   # long stroke: pusher axle passes over the short left rail
-            out.append(dict(p, M=p['M'].copy()))
-        zc = cell.slider(theta)[0] - 20
-        out.append(dict(name='pb_riser', part='3001', col=RED, M=T(0, cell.YL - 48, zc) @ R('y', 90), body='pusher'))
-        for k_ in range(5): out.append(dict(name=f'fcol{k_}', part='3010', col=DBG, M=T(0, -24 - 24*k_, -110), body='frame'))
-        for i, y in enumerate((-128, -136)): out.append(dict(name=f'fcol_p{i}', part='3710', col=DBG, M=T(0, y, -110), body='frame'))
-        _cache[k] = out; cell.RC = rc0
+        rc0 = cell.RC; cell.RC = rc
+        out = [dict(p, M=p['M'].copy()) for p in cell.build(dict(theta=theta)) if p['name'].startswith(_KEEP) and p['name'] not in ('pb_tile', 'pb_axle', 'pb_bush', 'rail_L1', 'rail_R1')]
+        zp, _, cpin = cell.slider(theta); cell.RC = rc0
+        YO, ZK, LK, YL = cell.YO, cell.ZK, cell.LK, cell.YL
+        def a(name, part, col, M, body): out.append(dict(name=name, part=part, col=col, M=M, body=body))
+        a('hub', '26910', WHT, T(0, cell.YH, ZHUB), 'frame')
+        u = np.array([0, cpin[0] - YO, cpin[1] - ZK]); d = (np.array(cpin) - np.array([YO, zp]))/LK; D = cell.ux([0, d[0], d[1]])
+        ang = np.degrees(np.arctan2(u[1], u[2]))
+        for s, S in ((-1, 'L'), (1, 'R')):
+            X = lambda x: x*s                                        # x measured outwards from the pusher's centre plane
+            F = np.eye(4) if s < 0 else R('y', 180)                  # pins: thick end outwards
+            # motor axle with 8T, crank axle with 40T, bearing brick between gear and crank
+            a(f'mt_axle{S}', '3704', BLK, T(X(58), YO, ZK + 60), f'pinion{S}')
+            a(f'mt_g8{S}', '3647', LBG, T(X(70), YO, ZK + 60) @ R('x', ang*GEAR*1.0 + PH8) @ R('y', 90), f'pinion{S}')
+            a(f'cr_axle{S}', '4519', LBG, T(X(90), YO, ZK) @ R('x', -ang), f'crank{S}')
+            a(f'cr_g40{S}', '3649', LBG, T(X(70), YO, ZK) @ R('x', -ang) @ R('y', 90), f'crank{S}')
+            if rc == 60: a(f'cr_arm{S}', '32348', RED, T(X(110), YO, ZK) @ cell.ux(u), f'crank{S}')
+            else: a(f'cr_arm{S}', '32449', RED, T(X(115), YO, ZK) @ cell.ux(u) @ T(0, 0, 30), f'crank{S}')
+            # connecting rod: beam 7 next to the crank, beam 15 outside it at the pusher
+            def at(q): return YO + d[0]*q, zp + d[1]*q
+            y, z = at(140); a(f'lk_b15{S}', '32278', DBG, T(X(150), y, z) @ D, f'conrod{S}')
+            y, z = at(320); a(f'lk_b7{S}', '32524', DBG, T(X(130), y, z) @ D, f'conrod{S}')
+            for q in (260, 280): y, z = at(q); a(f'lk_pin{S}{q}', '2780', BLK, T(X(140), y, z), f'conrod{S}')
+            y, z = at(380); a(f'cr_pin{S}', '32002', BLK, T(X(120), y, z) @ F, f'conrod{S}')
+            # pusher axle: through the block and the hanging bearing brick
+            a(f'pb_axle{S}', '55013', DBG, T(X(82), YO, zp) @ (R('y', 180) if s < 0 else np.eye(4)), 'pusher')          # its stop, 2 thick, keeps the rod on
+            for x in (125, 135): a(f'pb_bush{S}{x}', '32123a', LBG, T(X(x), YO, zp) @ R('y', 90), 'pusher')
+            a(f'pb_brg{S}', '3700', BLU, T(X(110), YL - 24, zp) @ R('y', 90), 'pusher')
+        zc = zp - 20
+        # layer on the block: crosswise bar carrying the outer bearings, brick 2x2 in front of it
+        a('pb_bar', '6112', RED, T(0, YL - 48, zp + 10), 'pusher'); a('pb_fill', '3004', RED, T(0, YL - 48, zp - 10), 'pusher')      # rods of the pushed tooling may stick out 60 behind the contact face
+        a('pb_riser', '3003', RED, T(0, YL - 48, zc - 20), 'pusher')
+        for k_ in range(5): a(f'fcol{k_}', '3010', DBG, T(0, -24 - 24*k_, -110), 'frame')
+        for i, y in enumerate((-128, -136)): a(f'fcol_p{i}', '3710', DBG, T(0, y, -110), 'frame')
+        _cache[k] = out
     return _cache[k]
+
+PH8 = 22.5
+def foundation():
+    """hub walls (x 50) and crank-bearing walls (x 90, further back: they take the push), tied together under the gears; pusher's own frame, ground at 0: (name, part, col, M)."""
+    out = []; Q = R('y', 90)
+    for s in (-1, 1):
+        n = f'{50*s}'; y = 0; o = lambda nm, part, c, x, y_, z, q=Q: out.append((f'{nm}_{n}', part, c, T(x*s, y_, z) @ q))
+        for i, kind in enumerate(('B', 'B', 'pT', 'B', 'BT', 'B', 'BT', 'B', 'p')):
+            y -= 8 if kind[0] == 'p' else 24; c = DBG if i % 2 else LBG
+            if kind == 'B': o(f'pfw{i}', '2465', c, 50, y, 160); o(f'pfc{i}', '2465', c, 90, y, 280)
+            elif kind == 'BT':
+                o(f'pfw{i}a', '3008', c, 50, y, 80); o(f'pfw{i}b', '3009', c, 50, y, 220); o(f'pfw{i}t', '3002', c, 70, y, 300, np.eye(4))
+                o(f'pfc{i}a', '3008', c, 90, y, 200); o(f'pfc{i}b', '3009', c, 90, y, 380)
+            elif kind == 'pT':
+                o(f'pfw{i}a', '3460', c, 50, y, 80); o(f'pfw{i}b', '3666', c, 50, y, 220); o(f'pfw{i}t', '3021', c, 70, y, 300, np.eye(4))
+                o(f'pfc{i}a', '3460', c, 90, y, 200); o(f'pfc{i}b', '3666', c, 90, y, 380)
+            else: o(f'pfw{i}a', '3460', c, 50, y, 80); o(f'pfw{i}b', '3460', c, 50, y, 240)
+        o('pfc8', '2465', LBG, 90, -200, 280); o('pfc9a', '3460', DBG, 90, -208, 200); o('pfc9b', '3460', DBG, 90, -208, 360)
+        o('pf_ba', '3008', LBG, 90, -232, 200); o('pf_brg', '32000', BLU, 90, -232, 300); o('pf_bb', '3009', LBG, 90, -232, 380)
+        o('pf_cap', '3460', DBG, 90, -240, 300)
+    return out
 
 def pusher(side, theta, XM=XM, ZM=ZM, tag='', riser=True, rc=40):
     Mt = T(XM, -LIFT, ZM)
@@ -137,9 +188,7 @@ def pusher(side, theta, XM=XM, ZM=ZM, tag='', riser=True, rc=40):
         add(f"ps{tag}{side}_{p['name']}", p['part'], p['col'], Mt @ p['M'], b)
     # two brick layers + a plate under the lifted mechanism
     Mb = T(XM, 0, ZM) if side == 'A' else T(XM, 0, 0) @ R('y', 180) @ T(-XM, 0, 0) @ T(XM, 0, ZM)
-    for xc in (-50, 50):
-        for k in range(2): add(f'ps{tag}{side}_pf{k}_{xc}', '2465', LBG, Mb @ T(xc, -24 - 24*k, 160) @ R('y', 90))
-        for dz in (-80, 80): add(f'ps{tag}{side}_pfp_{xc}{dz}', '3460', DBG, Mb @ T(xc, -56, 160 + dz) @ R('y', 90))
+    for n, part, col, M in foundation(): add(f'ps{tag}{side}_{n}', part, col, Mb @ M)
     for z in (-30, -110):
         for k in range(2): add(f'ps{tag}{side}_cf{k}_{z}', '3010', LBG, Mb @ T(0, -24 - 24*k, z))
         add(f'ps{tag}{side}_cfp_{z}', '3710', DBG, Mb @ T(0, -56, z))

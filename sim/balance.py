@@ -16,7 +16,7 @@ def mass(pt):
         if pt in W: c = (t.reshape(-1, 3).min(0) + t.reshape(-1, 3).max(0))/2
         _m[pt] = (W.get(pt, abs(V)*0.04**3*1.05), c)
     return _m[pt]
-for kind, load, rng in (('builder', 2.3, (0, 125)), ('tug', 0, (0, 125)), ('placer', 2.3, arms.RANGE), ('lifter', 20.0, arms.RANGE)):
+for kind, load, rng in (('builder', 2.3, (0, 125)), ('tug', 0, (0, 125)), ('placer', 2.3, arms.RANGE), ('lifter', 11.0, arms.RANGE)):
     out = []
     for a in np.linspace(*rng, 8):
         P.clear(); variants.robot(kind, np.eye(4), max(a, .01)); m = []; c = []

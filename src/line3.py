@@ -35,6 +35,21 @@ def robot_M(st):
             if abs(abs(w[2]) - 130) <= 20: lift = max(lift, 120 - (-w[1]))
     return T(0, -lift*np.clip((d - 14.0)/12.0, 0, 1), 0) @ Mr
 
+_BB = {}
+def ground():
+    """baseplates under every ground-standing frame part that has none yet."""
+    import ldr
+    have = {(round(p['M'][0, 3]), round(p['M'][2, 3])) for p in P if p['part'] == '3811'}; need = set()
+    for p in P:
+        if p['body'] != 'frame' or p['part'] == '3811' or round(p['M'][1, 3]) not in (-24, -8): continue
+        if p['part'] not in _BB: v = ldr.part(p['part'])['tris'].reshape(-1, 3); _BB[p['part']] = (v.min(0), v.max(0))
+        lo, hi = _BB[p['part']]
+        if abs((p['M'] @ [0, hi[1], 0, 1])[1]) > 1: continue
+        for cx in (lo[0] + 5, hi[0] - 5):
+            for cz in (lo[2] + 5, hi[2] - 5):
+                x, _, z, _ = p['M'] @ [cx, 0, cz, 1]; need.add((int(640*np.floor(x/640) + 320), int(640*np.floor((z - 10)/640) + 330)))
+    for cx, cz in sorted(need - have): add(f'baseG{cx}_{cz}', '3811', LBG, T(cx, 0, cz))
+
 def build(st=None):
     st = dict(STATE, **(st or {})); P.clear(); px = st['px']; rails.TAKEN.clear()
     cfg = CFG[st['cfg']]; st['kcfg'] = cfg['kcfg']
@@ -52,7 +67,7 @@ def build(st=None):
                 cells |= kitst.lanes(rails.TAKEN)
                 for sd in st['ks']: kitst.station(sd, st['ks'][sd])
             for p in P[n0:]:                                            # baseplates under the station pushers
-                if (p['body'] == 'frame' and p['name'].startswith('ps')) or p['name'][1:].startswith(('cs_', 'kq_tw')):
+                if (p['body'] == 'frame' and p['name'].startswith('ps')) or p['name'][1:].startswith(('cs_', 'kq_tw', 'gw_')):
                     x, z = p['M'][0, 3], p['M'][2, 3]
                     cells.add((640*np.floor(x/640) + 320, 640*np.floor((z - 10)/640) + 330))
         for cx, cz in sorted(cells - BASE_TAKEN): add(f'baseT{cx}_{cz}', '3811', LBG, T(cx, 0, cz))
@@ -92,7 +107,7 @@ def build(st=None):
         rails.cart(side, sc, bld, -40.0, f'sled{side}', f'tw{side}')
         rails.loco_at(side, sc, f'tloco{side}', f'tloco{side}', f'tw{side}', f'sled{side}')
         asm2.pusher(side, st['theta'])
-    ride_over_belt_ends(st)
+    ride_over_belt_ends(st); ground()
     return P
 
 _LV = None

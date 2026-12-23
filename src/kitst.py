@@ -152,11 +152,11 @@ def wagon(side, kind, i, sx, full, pinned=True, clamped=()):
         pads |= {(X(x), z) for x, z in {'device': (((150, 130.0), (170, 130.0), (130, 150.0), (190, 150.0)) if kind == 'motor' else ((150, 90.0), (170, 90.0), (110, 70.0), (210, 70.0))), 'riser': ((130, 70.0), (190, 90.0))}.get(s, ((110, 70.0), (210, 70.0)))}
     ups = {(round(x), round(z)) for x, z in pads if (x, z) in cells}
     post = {(round(X(x)), z) for x in (70, 90) for z in ((110.0, 130.0) if kind == 'motor' else (70.0, 90.0))} if i == 0 else set()     # post under the tray's free end
-    wall = {(round(x + sx - cx + off), 90) for s, off in items if s == 'brick' for x in range(90, 240, 20)}
+    wall = {(round(x + sx - cx + off), z) for s, off in items if s == 'brick' for x in range(90, 240, 20) for z in (90, 110, 130, 150)}
     if wall:                                            # smooth-topped wall behind the brick: takes the push of the pin press (pinst.py)
         xw = np.mean([w[0] for w in wall])
-        for k in range(3): a(f'bw{k}', '3460', DBG, T(xw, -100 - 8*k, 90))
-        a('bw3', '4162', DBG, T(xw, -124, 90))
+        for k in range(3): a(f'bw{k}', '3035', DBG, T(xw, -100 - 8*k, 120))                     # out to the deck's edge, where the ground stop stands (stops.pin_stop)
+        for z in (90, 110, 130, 150): a(f'bw3_{z}', '4162', DBG, T(xw, -124, z))
     flat = {(round(x), round(z)) for x, z in cells} - ups - wall - {(round(x), round(z)) for x, z in post}
     if post:
         xw, zw = np.mean([q[0] for q in post]), np.mean([q[1] for q in post]); y = -92.0; k = 0; top = periph.Y_TRAY + 8 + ynest('device') - ybot(kind, 'device')
@@ -293,9 +293,10 @@ S_WAITK = S_STOP + GO_ON                                                        
 def s_N(x): return ZN0 - C0 - x
 def lanes(taken):
     """tracks, tiles and baseplate cells of the two parts lanes."""
-    cells = set()
+    import pinst, stops; cells = set()
+    for side, kind in (('A', 'motor'), ('B', 'sensor')): z0 = pinst.z_stop(side, kind); stops.reserve(taken, KX - 40, KX + 80, z0, z0 + 160)
     for L in ('NA', 'NB'): rails.track(L); rails.tiles(L, taken); cells |= rails.baseplates(L)
-    import pinst; return cells | pinst.layout(taken)
+    return cells | pinst.layout(taken)
 def station(side, st):
     sg = 1 if side == 'A' else -1; kind = st['kind']
     G = rails.cart_frame('K' + side, S_STOP) @ np.linalg.inv(rails.frame((80.0, 260.0*sg), (-1.0, 0.0)))

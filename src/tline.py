@@ -10,7 +10,7 @@ All pushes by crank pushers (asm2 cell mechanism) on baseplates; each wagon is a
 """
 import numpy as np
 import asm2, rails, tunit, lcheck
-from asm2 import T, R, add, P, LBG, DBG
+from asm2 import T, R, add, P, LBG, DBG, YEL
 from rails import SEG
 
 ZREF = 1520.0                                   # handover |z| (track wagon parked there on the lead-in)
@@ -32,7 +32,7 @@ def s_S(z): return ZS0 - z
 
 # pushers: canonical XM offset from the cart's sx (-40) and ZM; contact faces checked in tunit tests
 # long-stroke cranks (rc 60): the faces stand 64 back from the retracted yokes, so a backing-off supply train passes every pusher
-SUP_PUSH = {'pin': (40, 590), 'tpin': (-100, 570), 'hpin': (-160, 590), 'vbeam': (-20, 570), 'tee': (-80, 570), 'hbeam': (-160, 590), 'axles': (-100, 590), 'driveset': (-140, 590)}
+SUP_PUSH = {'pin': (40, 590), 'tpin': (-100, 570), 'hpin': (-160, 590), 'vbeam': (-20, 570), 'tee': (-80, 570), 'hbeam': (-160, 590), 'axles': (-140, 590), 'driveset': (-140, 590)}
 RCS = 60
 H_PUSH = (-90, 370)                               # handover (B-type pusher, pushes +z; long-stroke crank)
 TR_LONG = {'pin': 108.0, 'vbeam': 108.0, 'tpin': 90.0, 'tee': 90.0, 'hpin': 70.0, 'hbeam': 70.0}       # these tools stand 60 .. 82 deep: pulled back far enough for the finished chain to pass
@@ -87,11 +87,40 @@ def unit_M(side, dz):
     sg = 1 if side == 'A' else -1
     return T(0, 0, sg*dz) @ asm2.core_M0(0.0)                               # unit at canonical sx = -40 (core at px 0)
 
+GWALL = (-1860.0, 2350.0, 19)                     # face x, first z (studs: 0 mod 20), number of 160 long bays
+def guide_wall(side):
+    """buttressed brick wall with a tiled rail behind the build wagon's lane. The pushers press the parts on from the other side; the wagon
+    weighs about 2 N and would tip over, so its columns lean on this rail (2 LDU of air while it drives)."""
+    xf, z0, n = GWALL; sg = 1 if side == 'A' else -1; Q = R('y', 90)
+    def a(nm, part, col, x, y, z, rot=False): add(f'{side}gw_{nm}', part, col, T(x, y, sg*z) @ (Q if rot else np.eye(4)))
+    for i in range(n):
+        c = z0 + 80 + 160*i; xb = xf - 40; w = xb - 20                                            # buttress centre, wall centre plane
+        for k in range(8):
+            y = -24.0*(k + 1); col = DBG if k % 2 else LBG; step = (0, 0, 0, 0, 1, 1, 2, 2)[k]
+            if k % 2 == 0:
+                part, L = (('3007', 160), ('2456', 120), ('3001', 80))[step]; a(f'b{i}_{k}', part, col, xb - L/2, y, c)
+                if i < n - 1: a(f'w{i}_{k}', '2456', col, w, y, c + 80, True)
+            else:
+                part, L = (('2456', 120), ('3001', 80), ('3003', 40))[step]; a(f'b{i}_{k}', part, col, xb - 40 - L/2, y, c); a(f'w{i}_{k}', '3007', col, w, y, c, True)
+            if k % 2 == 0:
+                for j, zz in ((0, z0 + 30), (n - 1, z0 + 160*n - 30)):
+                    if i == j: a(f'e{i}_{k}', '3002', col, w, y, zz, True)
+        if i < n - 1: a(f'p0_{i}', '3034', DBG, xf - 40, -200, c + 80, True)
+        a(f'p1_{i}', '3034', LBG, xf - 20, -208, c, True); a(f'p2_{i}', '3460', LBG, xf - 50, -208, c, True)      # the rail stands two studs in front of the wall: room for the track's tiles and the loco's gears
+        for d in (-40, 40):
+            add(f'{side}gw_s{i}_{d}', '30414', DBG, T(xf - 10, -232, sg*(c + d)) @ R('y', GW_ROT)); [a(f'r{i}_{d}_{q}', '3010', DBG, xf - q, -232, c + d, True) for q in (30, 50)]
+        if i < n - 1:
+            for d in (40, 120): a(f't{i}_{d}', '2431', YEL, 0, 0, 0); P[-1]['M'] = T(xf + 8, -222, sg*(c + d + 0)) @ GW_TILE
+    for zz, nm in ((z0 + 40, 'a'), (z0 + 160*n - 40, 'z')): a(f'p0_{nm}', '3020', DBG, xf - 40, -200, zz, True)
+GW_ROT = -90
+GW_TILE = asm2.col3((0, 0, 1), (-1, 0, 0), (0, -1, 0))                             # tile 1x4 upright, its face towards the lane (+x)
+
 def build_side(side, st):
     """st: bz (build wagon |z|), eh, stages (done on the build wagon), unit (True if a unit is on the build wagon),
     cur (stage being pushed or None), ce (its supply offset), ctheta, htheta, train_dz (supply train backed off by),
     loaded (set of stages whose part is still on its supply wagon)."""
     sg = 1 if side == 'A' else -1
+    guide_wall(side)
     # ---- build wagon + unit
     def bld(sx0):
         n0 = len(P); tunit.build_wagon(sx0, st['eh'], body=f'bwag{side}', pb=f'hplung{side}')
@@ -248,7 +277,8 @@ def state(t, tot):
     if T_HAND <= ta < T_HAND + 1.5:
         th = np.pi*(1 - _ez((ta - T_HAND)/1.5)); st.update(bz=ZREF, unit=True, stages=list(tunit.STAGES), htheta=th, eh=e_hand(th))
     elif T_HAND + 1.5 <= ta < T_LEAVE:
-        th = -np.pi*_ez((ta - T_HAND - 1.5)/1.0); st.update(bz=ZREF, unit=False, stages=[], htheta=th, eh=e_hand(th))
+        th = np.pi*_ez((ta - T_HAND - 1.5)/1.0)        # back over the top: below, the rod would dip into the way of the tool wagon's loco
+        st.update(bz=ZREF, unit=False, stages=[], htheta=th, eh=e_hand(th))
     st['reloaded'] = ta >= T_HAND + 1.5
     return st
 

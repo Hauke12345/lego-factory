@@ -115,6 +115,7 @@ def names(kind, done):
 def layout(taken):
     rails.track('E'); rails.tiles('E', taken); return rails.baseplates('E')
 def station(st, kind):
+    import stops; stops.press_stop(True)
     n0 = len(P); shoulder.pusher(st['theta'], XP, ZM=ZMP, side='B', tag='E', rc=RC, risers=3)
     for k, s in enumerate(STEPS):
         def bld(sx0, s=s, k=k):

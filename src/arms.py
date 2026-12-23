@@ -29,11 +29,11 @@ def arm(add, end, a):
     ar = np.radians(a); u = (-np.cos(ar), -np.sin(ar)); at = lambda x, r, y0=YP: T(x, y0 + r*u[0], ZP + r*u[1])
     yw, zw = wrist(a); UPR = _bar((1.0, 0.0))
     add('t_base', '32316', DBG, T(-230, YP, ZP) @ UPR)                                          # on the motor face, output through its middle hole
-    for d in (-20, 20): add(f't_bpin{d}', '2780', BLK, T(-220, YP + d, ZP))
+    for d in (-20, 20): add(f't_bpin{d}', '3673', LBG, T(-220, YP + d, ZP))
     add('t_ax', '99008', LBG, T(-240, YP, ZP) @ R('x', a))                                       # 4L: motor, round middle, crank
     add('t_crank', '32271', RED, at(-250, 0) @ _bar(u, -1))                                       # cross hole on the axle: driven
     add('t_link', '32278', RED, at(-270, 160) @ _bar(u))                                          # holes 20 .. 300 from the axis
-    for r in (40, 80): add(f't_lpin{r}', '2780', BLK, at(-260, r))
+    for r in (40, 80): add(f't_lpin{r}', '3673', LBG, at(-260, r))
     add('t_fol', '32278', ORG, at(-270, 140, YP + D) @ _bar(u))                                   # holes 0 .. 280
     add('t_fpin', '32556', LBG, T(-250, YP + D, ZP))                                              # smooth pins at the pivots
     add('t_up', '40490', DBG, T(-250, yw + 80, zw) @ UPR)
@@ -41,9 +41,9 @@ def arm(add, end, a):
     L_ = T(0, yw + 160, zw - 80) @ col3((0, -1, 0), (1, 0, 0), (0, 0, 1))                       # 3x5 L-beam: short leg up the upright beam, long leg forward
     add('t_foot0', '32526', ORG, T(-230, 0, 0) @ L_)
     for d in (120, 160):
-        if end == 'place': add(f't_epin{d}', '2780', BLK, T(-240, yw + d, zw))
-        else: add(f't_epin{d}', '6558', BLK, T(-230, yw + d, zw) @ T(0, 0, 0))
+        if end == 'place': add(f't_epin{d}', '3673', LBG, T(-240, yw + d, zw))
+        else: add(f't_epin{d}', '32556', LBG, T(-230, yw + d, zw) @ T(0, 0, 0))
     if end == 'place':
-        for d in (20, 60): add(f't_gpin{d}', '2780', BLK, T(-220, yw + 160, zw - d))
+        for d in (20, 60): add(f't_gpin{d}', '3673', LBG, T(-220, yw + 160, zw - d))
         add('t_grip', '3701', ORG, T(-210, yw + 150, zw - 40) @ R('y', 90))
     else: add('t_foot1', '32526', ORG, T(-210, 0, 0) @ L_)

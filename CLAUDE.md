@@ -94,9 +94,8 @@ shoulder kits (pin press for the 1x8 bricks, kit press for clamps, plates, brick
 Boundary agreed with the user's rules: trains with single parts in their nests, and pallets with the hub (batteries, program), come from outside.
 Not made: the fold of the 25 cm cables. Device, tray and folded cable lie loose on top of each other in the nest when the train arrives; the
 kit press closes two clamps (cover + two feet each) over the cable and seats the tray. Laying the cable itself is not solved.
-Placer and lifter are built by the line too (arm press). Open there: the counterweight brick (73090b, studs into the hub's back) is not fitted by
-the line; without it the lifter has 3 mm tipping margin (sim/balance.py).
-NOT physics-tested: press forces, clutch grip (4 studs at the head against 8+), axles staying put in round holes, links crossing the ledge,
+Placer and lifter are built by the line too (arm press).
+NOT physics-tested: clutch grip (4 studs at the head against 8+), axles staying put in round holes, links crossing the ledge,
 the flag pawl. Physics-tested (MuJoCo): closing the chain, link 34, driving with two sprockets.
 Timing traps: the empty kit wagon passes the press at ta 13-14 (the parts train must be away then, `T_STACK`); the pin wagon may only pass
 the parts train's loco while empty (`T_ON`/`T_OFF`); new parts appear on the supply train only after the build wagon has gone past.
@@ -111,6 +110,19 @@ stations and handover, chain station building the drive set from 3 sprockets + 3
 to supply wagon S4; S5 brings loose sprockets. Previews in `previews/`.
 Open: parts warehouse restocking the supply wagons, link belt and S5; cable from the tilt hub to the chain-station
 motors; eye-bracket station for the tug's B unit; final Cycles film.
+
+### Forces (2026-12-24)
+`sim/forces.py` compares, per station, need / crank force / tipping / what the brick towers hold. Findings and what was changed:
+- One directly driven crank gives 4-9 N, too little for pins. `asm2.pusher` now uses both hub motors, one crank per side, 8T:40T = 5:1, with a crosswise bar
+  carrying the outer bearings of the pusher axles; half load 36 N at first contact. Half width 162 LDU: neighbouring pushers need 330+ between centres.
+  The crank must go over the top while pushing (`_cell_pusher` flips theta): the rod then presses the pusher onto its ledge and the gears press the hub down.
+  Motor speed: 0.65 s back strokes need 230 rpm on average (no-load 350), do not make them shorter.
+- The robots' pins are now smooth ones (3673, 32556) instead of friction pins: less force. The thin beams of the tools hold them only by their fit, so the build
+  wagon's holder is a thin beam too (32017), else the pin would click in there.
+- A wagon tips at 0.2-0.8 N, the standing robot at 0.7 N. Back stops: `tline.guide_wall` (unit line), `stops.py` (tool/arm press, robot at the tool station, pin
+  press), all with 2 LDU of air (pin stop 4). `stops.reserve` keeps the track tiles out of their footprints; `line3.ground()` adds missing baseplates.
+- No counterweight any more (nothing on the line can fit it): the lifter's load limit is 11 g, 8 mm tipping margin (`sim/balance.py`).
+- Assumed, not measured: 3-8 N per smooth pin, 2-6 N per axle in a cross hole, 1 N per stud (StableLego). A push test with a kitchen scale would settle the first two.
 
 ## 6. Working method that worked
 1. Design a station in its own frame, test it alone with a small script (build parts list → `lcheck.run`), at several

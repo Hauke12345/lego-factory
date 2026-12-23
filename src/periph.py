@@ -126,7 +126,7 @@ def kit(side, kind, G, body, delta=0.0, q=0.0, plug_body=None, pre='kit'):
     s = 1 if side == 'A' else -1
     a = lambda n, p, c, M, b=body: add(f'{pre}{side}_{n}', p, c, G @ M, b)
     a('brick', '3702', BLU, T(160, Y0 - 10, 70*s))
-    for x in (100, 120, 140): a(f'pin{x}', '2780', BLK, T(x, Y0, 60*s) @ R('y', 90))
+    for x in (100, 120, 140): a(f'pin{x}', '3673', LBG, T(x, Y0, 60*s) @ R('y', 90))
     a('plate', '3460', LBG, T(160, Y0 - 18, 70*s))            # spacer, so the wide plate clears the fork crossbar's studs
     if kind == 'motor': a('plate2', '3035', YEL, T(160, Y0 - 26, 100*s))      # 4x8: its two outer stud rows carry the motor
     else: a('plate2', '3034', YEL, T(160, Y0 - 26, 80*s))

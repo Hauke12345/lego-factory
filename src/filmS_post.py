@@ -2,8 +2,10 @@
 import sys, glob, subprocess, cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 CAP = {'over': ('The factory', 'Trains bring single parts from outside, finished robots drive off'),
-       'pinp': ('Pin press', 'Three friction pins go into the shoulder brick'),
+       'pinp': ('Pin press', 'Three pins go into the shoulder brick, a stop behind the wagon takes the push'),
        'press': ('Kit press', 'Clamps hold the cable down, then the motor collects its plates and brick'),
+       'push': ('Geared pusher', 'Two cranks geared down 5:1; the wall behind the wagon takes the push'),
+       'stop': ('Back stop', 'The brick tower behind the tool wagon takes the push of the press'),
        'unit': ('Track-unit line', 'Eight stations: pins, beams, axles and the closed chain, one push each'),
        'tpress': ('Tool press', 'Beam, two axles and the hook become a tool'),
        'armp': ('Arm press', 'Twelve pushes build the long arm of the placer, from single parts'),

@@ -75,8 +75,10 @@ def build_wagon(sx, eh=0.0, body='bwag', pb='hplung'):
         a(f'bart{zw}', '3700', YEL, T(sx - 140, -300, zw))                                # hole at -290 (hbeam stop rod)
     for i, dx in enumerate((0, 80)):                                                       # stub guides, tips at z 82
         a(f'stub{i}', '3708', LBG, T(sx + dx, Y0, -38) @ ROTZ)
-        for z in (-115, -105, 35): a(f'sb{i}_{z}', '32123a', YEL, T(sx + dx, Y0, z))
-    a('holder', '32316', DBG, T(sx + 40, Y0, 50) @ BEAMX)                                  # holds the hub pin's inner half (hole sx+60)
+        for z in (-115, -105): a(f'sb{i}_{z}', '32123a', YEL, T(sx + dx, Y0, z))
+        for z in (-60, -20, 20): a(f'st{i}_{z}', '75535', LBG, T(sx + dx, Y0, z) @ ROTZ)            # tubes: the push goes from the holder straight into the bar
+    a('holder', '32017', DBG, T(sx + 40, Y0, 55) @ BEAMX)                                  # thin 5L: the hub pin's inner half slides in it (hole sx+60), its end does not click in
+    for i, dx in enumerate((0, 80)): a(f'sbh{i}', '32123a', YEL, T(sx + dx, Y0, 45))
     # handover plungers: pads on the vbeam's inner face (sx-40, sx-140), axle tip on the hub pin's inner end (sx+60)
     f = lambda n, p, c, M: a(n, p, c, M, pb)
     for dx in (-40, -140):
@@ -162,7 +164,7 @@ def supply_tee(sx, e, body='swag', pb='splung'):
     f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
     f('tool', '60484', RED, T(sx - 120, Y0, 130 + e) @ TOOLT)                              # holes x sx-160 (crossbar) .. sx-120, z 120 .. 140
     for x in (-160, -120):
-        f(f'pl{x}', '50451', BLK, T(sx + x, Y0, (260 if x < -130 else 282) + e) @ ROTZ)     # tips 100 / 122 (behind the pin's tail)
+        f(f'pl{x}', '50451', BLK, T(sx + x, Y0, (260 if x < -130 else 280) + e) @ ROTZ)     # tips 100 / 120 (behind the pin's tail)
         f(f'pb{x}', '32123a', YEL, T(sx + x, Y0, 145 + e))
         for z in (355, 385): f(f'yb{x}_{z}', '32123a', YEL, T(sx + x, Y0, z + e))
     for y in (-230, -270):
@@ -203,8 +205,8 @@ def supply_axles(sx, e, body='swag', pb='splung'):
     f('ypin', '2780', BLK, T(sx - 160, Y0, 350 + e) @ ROTZ)
     for x, y in coax + ties:
         for z in (325, 355): f(f'yb{x}_{y}_{z}', '32123a', YEL, T(sx + x, y, z + e))
-    f('push', '4519', BLK, T(sx - 100, Y0, 370 + e) @ ROTZ)                                # contact for the pusher: 340 .. 400
-    for z in (345, 375): f(f'ybD_{z}', '32123a', YEL, T(sx - 100, Y0, z + e))
+    f('push', '4519', BLK, T(sx - 140, Y0, 370 + e) @ ROTZ)                                # contact for the pusher: 340 .. 400
+    for z in (345, 375): f(f'ybD_{z}', '32123a', YEL, T(sx - 140, Y0, z + e))
 
 def supply_sprockets(sx, e, body='swag', pb='splung', name='sp7'):
     """drive set: the three sprockets with the closed chain already round them (prefab from the chain station), sitting on
