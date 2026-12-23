@@ -36,7 +36,7 @@ def tnow(shot, f):
 def rename(shot, n):
     if n.startswith('Akq_h_k_'):
         m = n[8:]
-        if shot == 'transfer': (11.75, 16.9, 5.0, K(560, -620, 700), K(520, -640, 800), K(110, -270, 70), K(60, -270, 130), 40, 1500),
+        if shot == 'transfer': return 'KIT_' + m
         s = 'brick' if m == 'brick' or m.startswith('pin') else m if m in ('plate', 'plate2', 'riser') else 'device'
         return f'Akq_{s}_k_{m}'
     if shot == 'transfer' and n.startswith('kitA_'): return 'KIT_' + n[5:]
