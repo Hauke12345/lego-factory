@@ -43,7 +43,7 @@ def state(w, tot=41.0):
     th = np.pi - (np.pi - TH_END)*r(T_PUSH) if w < T_PUSH[1] else TH_END + (np.pi - TH_END)*r(T_RET)
     return dict(theta=th, e=e_of(th), pinned=w >= T_PUSH[1], off=AWAY*(r(T_OFF) - r(T_ON)), full=w < T_PUSH[1] or w > T_OFF[1] + 2)
 def x_brick(kind): return kitst.stop_x(kind, 'device') + kitst.REST - kitst.stop_x(kind, 'brick')      # shift of the brick (kit x 160) when the train rests
-XS0, LP = 4700.0, 9*SEG
+XS0, LP = 5020.0, 9*SEG
 rails.DRIVE_SIDE.update(PA=-1, PB=1)
 for _s, _g in (('A', 1), ('B', -1)):
     rails.STRAIGHT['P' + _s] = ((kitst.KX + 260.0 - LANE_P, _g*XS0), (0.0, -_g), LP); rails.LANE_DEF['P' + _s] = (_g*LANE_P, -1.0); rails._PATHS.pop('P' + _s, None)
