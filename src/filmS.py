@@ -15,7 +15,9 @@ SHOTS = {
  'tpress':   (1.6, 13.6, 13.0, (-4500, -1050, -720), (-4560, -980, -560), (-4900, -470, 120), (-4900, -520, 130), 40, 1400),
  'toolb':    (35.0, 41.0, 6.5, (RXs - 700, -960, 1040), (RXs - 860, -860, 800), (RXs - 30, -400, 90), (RXs - 80, -380, 60), 40, 1300),
  'toolt':    (35.0, 41.0, 6.5, (RXs - 1000, -760, 420), (RXs - 900, -640, -420), (RXs - 40, -400, 90), (RXs - 60, -360, 60), 40, 1300),
- 'duo':      (0.0, 8.0, 7.0, (-1050, -760, 1250), (300, -640, 1560), (0, -250, 0), (10, -240, 0), 40, 1500),
+ 'placer':   (0.0, 17.55, 12.0, (-1250, -640, -1050), (-1350, -560, -800), (-130, -215, -230), (-130, -215, -400), 38, 1900),
+ 'lifter':   (0.0, 9.19, 7.5, (-1350, -680, -1000), (-1450, -620, -1050), (-130, -225, -260), (-130, -230, -470), 38, 1900),
+ 'family':   (0.0, 7.0, 7.0, (-900, -640, -1900), (800, -560, -1950), (-20, -230, 0), (30, -230, 0), 31, 2300),
  'press':    (18.7, 32.2, 9.0, K(700, -760, 760), K(620, -640, 700), K(130, -230, 90), K(130, -270, 100), 40, 1500),
  'transfer': (11.75, 16.9, 5.0, K(560, -620, 700), K(520, -640, 800), K(110, -270, 70), K(60, -270, 130), 40, 1500),
  'closing':  (7.55, 10.0, 6.0, C(-20, -540, -100), C(-60, -520, -170), C(-225, -170, -115), C(-225, -170, -115), 46, 1500),
@@ -49,25 +51,21 @@ def rename(shot, n):
     return n
 T34 = (7.62, 8.37)                                 # link 34 is next in the queue / is in
 CFG = {'toolt': 'tug', 'tpress': 'tug'}
-def duo(t):
-    """both finished robots side by side on baseplates, trying their arms"""
-    import asm2, worker2, periph, lowmods, shoulder, tools
+def family(t):
+    """the four robots side by side on baseplates, trying their arms"""
+    import asm2, variants
     P = asm2.P; P.clear(); w = lambda a, b: ease((t - a)/(b - a))
-    for x in (-320, 320):
+    for x in (-960, -320, 320, 960):
         for z in (-320, 320): asm2.add(f'bp{x}_{z}', '3811', 71, asm2.T(x, 0, z))
-    h = shoulder.lowest(shoulder.D_STOP)
-    for k, (cfg, x) in enumerate((('builder', -230), ('tug', 250))):
-        n0 = len(P); M = asm2.T(x, -4 - h, -60) @ asm2.R('y', 180 + (18 if k == 0 else -8)); a1 = tools.FWD[tools.KIND[cfg]]
-        ang = a1*w(.8 + k, 2.6 + k) - 60*w(4 + k, 5 + k) + 60*w(5.4 + k, 6.4 + k)
-        worker2.build(M0=M, tag='rob', body='r', P=P, modules={'core', 'trackL', 'trackR'}, track_phase=shoulder.D_STOP)
-        periph.kit('A', 'motor', M @ periph.M0REF_INV, 'r')
-        periph.kit('B', 'sensor', M @ periph.M0REF_INV, 'r')
-        shoulder.tool(M, 0.0, tools.KIND[cfg], body='r', a=ang)
-        for p in P[n0:]: p['name'] = f'{cfg}_{p["name"]}'
+    A = {'builder': (0.0, 90.0), 'tug': (0.0, 100.0), 'placer': (45.0, 130.0), 'lifter': (50.0, 130.0)}
+    for k, (kind, x) in enumerate(zip(('builder', 'tug', 'placer', 'lifter'), (690, 260, -170, -640))):
+        a0, a1 = A[kind]; g = w(.3 + .5*k, 2.0 + .5*k) - w(3.6 + .4*k, 5.2 + .4*k)
+        variants.robot(kind, asm2.T(x, variants.ground(0.0), 40), a0 + (a1 - a0)*g, 0.0, tag=kind)
     return P
+SCENE = {'family': lambda t: family(t), 'placer': lambda t: __import__('variants').build('placer', min(t, 17.55)), 'lifter': lambda t: __import__('variants').build('lifter', min(t, 9.19))}
 def parts(shot, f):
     ctr = np.array(SHOTS[shot][5]); R = SHOTS[shot][8]; out = {}
-    for p in (duo(tnow(shot, f)) if shot == 'duo' else line3.build(line3.cycle(tnow(shot, f)/41, CFG.get(shot, 'builder')))):
+    for p in (SCENE[shot](tnow(shot, f)) if shot in SCENE else line3.build(line3.cycle(tnow(shot, f)/41, CFG.get(shot, 'builder')))):
         d = p['M'][:3, 3] - ctr
         if np.hypot(d[0], d[2]) >= R: continue
         n, col = rename(shot, p['name']), p['col']

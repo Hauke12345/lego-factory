@@ -1,7 +1,7 @@
 """Does a robot hold together, and is what should turn really driven? Every joint found by lcheck (LDraw snap data) becomes
 constraints on the two parts' small motions: studs, plugs and axles in cross holes hold everything, a pin leaves its own rotation, an
 axle in a round hole leaves rotation and sliding. Free motions left over = loose or turning parts. Not modelled: friction, play,
-strength. usage: python3 rigid.py builder|tug [-v]"""
+strength. usage: python3 rigid.py builder|tug|placer|lifter [-v]"""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
 import asm2, periph, worker2, lowmods, shoulder, lcheck
@@ -11,7 +11,7 @@ def robot(cfg):
     P.clear(); M = np.eye(4); worker2.build(M0=M, tag='rob', body='r', P=P, modules={'core', 'trackL', 'trackR'})
     periph.kit('A', 'motor', M @ periph.M0REF_INV, 'r')
     periph.kit('B', 'sensor', M @ periph.M0REF_INV, 'r')
-    shoulder.tool(M, 0.0, 'grip' if cfg == 'builder' else 'hook', body='r')
+    shoulder.tool(M, 0.0, {'builder': 'grip', 'tug': 'hook', 'placer': 'place', 'lifter': 'fork'}[cfg], body='r')
     return [dict(p) for p in P if p['part'] not in ('3873', '23816a') and not p['part'].startswith('~')]
 def solve(Q, joints, ground):
     D = {q['name']: k for k, q in enumerate(Q)}; rows = []; S = 100.0
@@ -36,7 +36,7 @@ def spin_only(N, names, Q, joints):
         ok = u is not None and np.abs(np.cross(W, u)).max() < 1e-6 and np.abs(np.cross(V, u)).max() < 1e-6
         out[n] = 'spins/slides in place' if ok else 'MOVES'
     return out
-ROD = ('2780', '6558', '3749', '43093', '3704', '32062', '4519', '3705', '3706', '3707', '44294', '32073', '32002', '32556', '99008', '3708')
+ROD = ('2780', '6558', '3749', '43093', '3704', '32062', '4519', '3705', '3706', '3707', '44294', '32073', '32002', '32556', '99008', '3708', '3673')
 if __name__ == '__main__':
     cfg = sys.argv[1]; Q = robot(cfg); r = lcheck.run(Q, verbose=False); hub = next(q['name'] for q in Q if q['part'] == '26910')
     J = r['joints'] + [(a, b, k, D, np.array([1., 0, 0])) for a, b, k, D in []]

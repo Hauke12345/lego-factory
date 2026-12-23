@@ -36,6 +36,8 @@ def _cylF(o, d, secs, gender='F', sid='x'):
 # PF/PU train motor: hollow wheel axles (x = +-40 ends, y 42, z +-60) take the wheels' Technic axles
 EXTRA['87574'] = [_cylF((sx*40, 42, z), (-sx, 0, 0), [('R', 6, 20)], sid='motAxleTube') for sx in (-1, 1) for z in (-60, 60)]
 
+_lp = _cylF((-8, 0, 0), (1, 0, 0), [('R', 6, 36), ('_L', 6.25, 2)], sid='longPin'); _lp['gender'] = 'M'; EXTRA['32556'] = [_lp]      # long side of the smooth 3L pin: no snap data
+
 def world_tris(p): return _cached('w', p, _world_tris)
 def _world_tris(p):
     d = ldr.part(p['part']); V = d['tris'].astype(np.float64)
@@ -143,14 +145,15 @@ def run(P, verbose=True):
             if r[0] in ('pin', 'axle-free', 'axle-lock', 'stud'):
                 axes.setdefault(key, []).append((cm['o'], cm['u'], cm['L']))
     # clips gripping bars (handles, bar parts): SNAP_CLP on one part, an R4 male cylinder on the other
+    bars = [(j, c) for j, c in Ms if any(abs(r - 4) < 0.3 for _, r, _, _ in c['secs'])]
+    Bo = np.array([mid(c) for _, c in bars]) if bars else np.zeros((0, 3)); Bl = np.array([c['L']/2 + 2 for _, c in bars])
     for i, p in enumerate(P):
         for s in ldr.part(p['part'])['snaps'] + EXTRA.get(p['part'], []):
             if s['kind'] != 'clp': continue
             Wc = p['M'] @ s['M']; pc, ac = Wc[:3, 3], Wc[:3, 1]/np.linalg.norm(Wc[:3, 1])
-            for j, cs in enumerate(cyl):
-                if j == i: continue
-                for c in cs:
-                    if c['g'] != 'M' or not any(abs(r - 4) < 0.3 for _, r, _, _ in c['secs']): continue
+            for n_ in np.nonzero(np.linalg.norm(Bo - pc, axis=1) < Bl)[0]:
+                j, c = bars[n_]
+                if j != i:
                     if abs(abs(np.dot(c['u'], ac)) - 1) > 0.02: continue
                     d_ = pc - c['o']; t_ = np.dot(d_, c['u'])
                     if np.linalg.norm(d_ - t_*c['u']) < 0.8 and -1 <= t_ <= c['L'] + 1:

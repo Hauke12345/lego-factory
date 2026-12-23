@@ -61,8 +61,10 @@ def carrier(sx, e, body='usled', pb='uplung'):
 BEAMV = col3((1, 0, 0), (0, 0, 1), (0, -1, 0))                                                      # liftarm upright, holes along z
 
 def tool(Mr, e, kind, body='utool', a=0.0, only=None):
-    import tools
-    tools.tool(lambda n, p, c, M: add(f'ut_{n}', p, c, Mr @ T(-e, 0, 0) @ M, body) if only is None or n in only else None, kind, a)
+    import tools, arms
+    f = lambda n, p, c, M: add(f'ut_{n}', p, c, Mr @ T(-e, 0, 0) @ M, body) if only is None or n in only else None
+    if kind in arms.HOME: arms.arm(f, kind, a or arms.HOME[kind])
+    else: tools.tool(f, kind, a)
 
 # ---------------------------------------------------------------- raised crank pusher
 def pusher(theta, XM, ZM=ZM, side='A', tag='U', rc=40, risers=2):
