@@ -82,14 +82,14 @@ def drive(a, xg, zg, r):
 DSGN, PH20, PH8, PH3 = -1.0, 4.0, 22.0, 22.0          # rack drives the 20T; tooth phases found by scanning
 
 # ---------------------------------------------------------------- kit pieces
-def pieces(side, kind, stages, dy=0.0, dx=0.0, body='qkit', tag=''):
+def pieces(side, kind, stages, dy=0.0, dx=0.0, body='qkit', tag='', pins=True):
     """the kit parts of the given stages, shifted down by dy; everything of the device stage hangs together."""
     n0 = len(P); periph.kit(side, kind, T(dx, dy, 0), body, pre='tmpk')
     new = P[n0:]; del P[n0:]
     for p in new:
         n = p['name'].split('_', 1)[1]
         st = 'brick' if n == 'brick' or n.startswith('pin') else n if n in ('plate', 'plate2', 'riser') else 'device'
-        if st not in stages: continue
+        if st not in stages or (n.startswith('pin') and not pins): continue
         q = dict(p, name=f'{tag}k_{n}')
         if 'ends' in p: q['ends'] = tuple(f"{tag}k_{e.split('_', 1)[1]}" for e in p['ends'])
         P.append(q)
@@ -104,7 +104,7 @@ def stop_x(kind, stage):
     for i, (cx, items) in enumerate(WAG[kind]):
         for s, off in items:
             if s == stage: return cx - off - i*WP
-def wagon(side, kind, i, sx, full):
+def wagon(side, kind, i, sx, full, pinned=True):
     """deck i at canonical x sx; full: stages still lying in their nests."""
     n0 = len(P); tag = side + 'kq_'
     cx, items = WAG[kind][i]; b = f'qwag{side}{i}'
@@ -117,7 +117,12 @@ def wagon(side, kind, i, sx, full):
         X = lambda x: x + sx - cx + off
         pads |= {(X(x), z) for x, z in {'device': (((150, 130.0), (170, 130.0), (130, 150.0), (190, 150.0)) if kind == 'motor' else ((150, 90.0), (170, 90.0), (110, 70.0), (210, 70.0))), 'riser': ((130, 70.0), (190, 90.0))}.get(s, ((110, 70.0), (210, 70.0)))}
     ups = {(round(x), round(z)) for x, z in pads if (x, z) in cells}
-    flat = {(round(x), round(z)) for x, z in cells} - ups
+    wall = {(round(x + sx - cx + off), 90) for s, off in items if s == 'brick' for x in range(90, 240, 20)}
+    if wall:                                            # smooth-topped wall behind the brick: takes the push of the pin press (pinst.py)
+        xw = np.mean([w[0] for w in wall])
+        for k in range(3): a(f'bw{k}', '3460', DBG, T(xw, -100 - 8*k, 90))
+        a('bw3', '4162', DBG, T(xw, -124, 90))
+    flat = {(round(x), round(z)) for x, z in cells} - ups - wall
     import chainst
     k = 0
     for run in chainst._row_runs({(z, x) for x, z in flat}, 1):                       # tiles along the deck
@@ -131,7 +136,7 @@ def wagon(side, kind, i, sx, full):
         if dev: a(f'v{x}_{z}', '3024' if z == (130 if kind == 'motor' else 90) else '3070b', RED, T(x, -108, z))         # device: one plate up, two of the four pads smooth
     if side == 'B': mirror(n0)
     for s, off in items:
-        if s in full: pieces(side, kind, [s], dy=ynest(s) - ybot(kind, s), dx=sx - cx + off, body=f'qpart{side}_{s}', tag=f'{tag}{s}_')
+        if s in full: pieces(side, kind, [s], dy=ynest(s) - ybot(kind, s), dx=sx - cx + off, body=f'qpart{side}_{s}', tag=f'{tag}{s}_', pins=pinned)
         lcheck.RESTING.setdefault(f'qpart{side}_{s}', 'sits on two studs of its nest')
 MIR = np.diag([1.0, 1.0, -1.0, 1.0]); _FL = {}
 def _flip(part):
@@ -152,7 +157,7 @@ T_FORK, T_REL, T_BACK = (19.3, 20.6), (20.6, 21.4), (21.4, 22.6)           # for
 T0 = 0.2; T_COME = 2.4; T_DIP, T_LIFT, T_STEP = 0.9, 0.9, 1.1
 T_ON = (22.6, 25.0); GO_ON = 900.0                                          # and ahead again, waiting for the next robot
 T_GIVE = 7.8                                                               # the robot has taken the kit this long before the wagon is back here
-REST = 820.0                                                               # the empty train backs off this far to be restocked
+REST = 824.0                                                               # the empty train backs off this far to be restocked
 def r_on(kind, stage):
     """ram travel at which the stack touches the part `stage` lying in its nest: its underside meets the part's top."""
     if stage == 'device': return ynest(stage) - ybot(kind, 'device')
@@ -181,6 +186,7 @@ def state(kind, w, tot=41.0):
         else: st['train' if what == 'train' else 'r'] = a + (b - a)*_ez((w - t0)/(t1 - t0)) if t1 > t0 else b
     st['theta'] = TH_REST*(1 - ramp(T_FORK)) if w < T_REL[1] else TH_REST*ramp(T_BACK)
     if w >= T_REL[0]: st.update(held=[], r=-UP*ramp(T_REL))
+    import pinst; st['pin'] = pinst.state(w); st['pin']['pinned'] |= w < ev[-1][0]              # pinned bricks are used up by the stacking, new ones come with the reload
     st['on_wagon'] = T_REL[0] <= w < tot - T_GIVE
     st['e'] = fork_e(st['theta']); st['ahead'] = GO_ON*(1 - ramp(T_BACKIN) + ramp(T_ON))
     return st
@@ -226,7 +232,7 @@ def lanes(taken):
     """tracks, tiles and baseplate cells of the two parts lanes."""
     cells = set()
     for L in ('NA', 'NB'): rails.track(L); rails.tiles(L, taken); cells |= rails.baseplates(L)
-    return cells
+    import pinst; return cells | pinst.layout(taken)
 def station(side, st):
     sg = 1 if side == 'A' else -1; kind = st['kind']
     G = rails.cart_frame('K' + side, S_STOP) @ np.linalg.inv(rails.frame((80.0, 260.0*sg), (-1.0, 0.0)))
@@ -235,9 +241,10 @@ def station(side, st):
     lane = 'N' + side
     for i in range(3):
         x = st['train'] + i*WP; s = s_N(x)
-        rails.cart(lane, s, lambda sx0: wagon(side, kind, i, sx0, st['nests']), 80.0, f'qwag{side}{i}', f'qw{side}{i}')
+        rails.cart(lane, s, lambda sx0: wagon(side, kind, i, sx0, st['nests'], st['pin']['pinned'] if 'pin' in st else True), 80.0, f'qwag{side}{i}', f'qw{side}{i}')
         if i:
             front = (rails.cart_frame(lane, s) @ np.array([150, -84, -10, 1.0]))[:3]; rear = rails.cart_stud(lane, s_N(x - WP))
             d = (rear - front)[[0, 2]]; d /= np.linalg.norm(d)
             rails.coupler_at(front, d, f'qc{side}{i}f', f'qwag{side}{i}'); rails.coupler_at(rear, -d, f'qc{side}{i}r', f'qwag{side}{i - 1}')
     rails.loco_at(lane, s_N(st['train'] + 2*WP), f'qloco{side}', f'qloco{side}', f'qw{side}2', f'qwag{side}2')
+    if 'pin' in st: import pinst; pinst.station(side, kind, st['pin'], G)
