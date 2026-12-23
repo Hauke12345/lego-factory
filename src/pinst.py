@@ -22,12 +22,12 @@ def wagon(add_, sx, e, full):
     for x in RODX:
         for z in (-30.0, -130.0):                                                               # columns with a bearing at each rod height
             a(f'bp{x:.0f}_{z:.0f}', '3023', DBG, T(x, -100, z)); a(f'bb{x:.0f}_{z:.0f}', '3700', YEL, T(x, -124, z))
-            for k in range(2): a(f'bc{x:.0f}_{z:.0f}_{k}', '3004', DBG, T(x, -148 - 24*k, z))
-            a(f'bq{x:.0f}_{z:.0f}', '3023', DBG, T(x, -180, z)); a(f'bt{x:.0f}_{z:.0f}', '3700', YEL, T(x, -204, z))
-        f(f'rod{x:.0f}', '50451', BLK, T(x, YH, -100) @ Rz); f(f'rodt{x:.0f}', '3708', BLK, T(x, YH - 80, -110) @ Rz)
+            for k in range(4): a(f'bc{x:.0f}_{z:.0f}_{k}', '3004', DBG, T(x, -148 - 24*k, z))
+            a(f'bt{x:.0f}_{z:.0f}', '3700', YEL, T(x, -244, z))                                 # upper rods pass over the pusher's ledge
+        f(f'rod{x:.0f}', '3708', BLK, T(x, YH, -60) @ Rz); f(f'rodt{x:.0f}', '3708', BLK, T(x, YH - 120, -110) @ Rz)
         f(f'b{x:.0f}', '32123a', YEL, T(x, YH, 45))
         f(f'yv{x:.0f}', '40490', DBG, T(x, YH - 80, -160) @ shoulder.BEAMV)                     # 9L upright: holes -114 .. -274
-        for h in (YH, YH - 80):
+        for h in (YH, YH - 120):
             for z in (-145, -175): f(f'yb{x:.0f}_{h:.0f}_{z}', '32123a', YEL, T(x, h, z))
         f(f'yp{x:.0f}', '2780', BLK, T(x, YH - 140, -170) @ Rz)
     f('hold', '32065', RED, T(120, YH, 55) @ BEAMX)
@@ -36,12 +36,12 @@ def wagon(add_, sx, e, full):
         for x in PINX: add_(f'pin{x:.0f}', '2780', BLK, T(sx - 120 + x, YH, 60 - e) @ Rz, 'part')
 # ---- sequence (w as in kitst.state)
 def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
-T_PUSH, T_RET, T_OFF, T_ON = (19.0, 20.3), (20.3, 21.2), (21.5, 24.0), (30.0, 32.5)
+T_PUSH, T_RET, T_OFF, T_ON = (16.6, 17.9), (17.9, 18.8), (19.1, 21.6), (14.0, 16.4)        # in and out only while the parts train rests: its loco gear would meet the pins
 AWAY = -640.0                                   # towards the press, away from the parts train's loco
 def state(w, tot=41.0):
     w = w % tot; r = lambda ab: _ez((w - ab[0])/(ab[1] - ab[0]))
     th = np.pi - (np.pi - TH_END)*r(T_PUSH) if w < T_PUSH[1] else TH_END + (np.pi - TH_END)*r(T_RET)
-    return dict(theta=th, e=e_of(th), pinned=w >= T_PUSH[1], off=AWAY*(r(T_OFF) - r(T_ON)), full=w < T_PUSH[1] or w > T_OFF[1] + 2)
+    return dict(theta=th, e=e_of(th), pinned=w >= T_PUSH[1], off=AWAY*(1 - r(T_ON) + r(T_OFF)), full=13.7 < w < T_PUSH[1])
 def x_brick(kind): return kitst.stop_x(kind, 'device') + kitst.REST - kitst.stop_x(kind, 'brick')      # shift of the brick (kit x 160) when the train rests
 XS0, LP = 5020.0, 9*SEG
 rails.DRIVE_SIDE.update(PA=-1, PB=1)

@@ -145,7 +145,7 @@ def cycle(t, cfg='tug'):
             if name == 'karrive': s = kitst.S_WAITK
             elif name == 'kfeed': s = kitst.S_WAITK + (port - kitst.S_WAITK)*g
             elif name in ('kpush', 'kretract'): s = port
-            elif 8.2 < ta < T_KBACK: s = port + (kitst.S_WAITK + rails.path('K' + sd).L - port)*ease((ta - 8.2)/(T_KBACK - 8.2))
+            elif 8.2 < ta < T_KBACK: s = port + (kitst.S_WAITK + rails.path('K' + sd).L - port)*ease((ta - 8.2)/(T_KBACK - 8.2))      # round the oval, past the press while its parts train is away
             st['kcart'][sd] = s
     if True:                                                        # every robot gets its tool
         S0 = shoulder.s_station(); st['tp'] = toolst.state(ta); sx = lambda x: rails.s_of_x('UA', x)

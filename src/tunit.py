@@ -22,9 +22,9 @@ lcheck.RESTING.update({'bwag': 'rolls on the rails', 'swag': 'rolls on the rails
                        'hplung': 'slides in the build-wagon walls', 'splung': 'slides in the supply-wagon walls',
                        'part': 'held by the supply tooling'})
 
-STAGES = ['vbeam', 'tee', 'hbeam', 'axles', 'driveset']
-_GROUPS = {'vbeam': ('_vbeam', '_pin', '_drv_ax'), 'tee': ('_tee', '_tpin'), 'hbeam': ('_hbeam', '_hpin'), 'axles': ('_id_ax',),
-           'driveset': ('_spr_', '_link')}
+STAGES = ['pin', 'vbeam', 'tpin', 'tee', 'hpin', 'hbeam', 'axles', 'driveset']
+_GROUPS = {'pin': ('_pin',), 'vbeam': ('_vbeam', '_drv_ax'), 'tpin': ('_tpin',), 'tee': ('_tee',), 'hpin': ('_hpin',), 'hbeam': ('_hbeam',),
+           'axles': ('_id_ax',), 'driveset': ('_spr_', '_link')}
 def unit_parts(Mu, stages, tag='u', body='unit', chain=None):
     """the unit's parts for the given stages, robot frame mapped by Mu. chain: list of link matrices (robot frame) if threading."""
     Q = []; worker2.build(M0=Mu, tag=tag, body=body, P=Q, modules={'trackL'})
@@ -106,10 +106,44 @@ def wall_holes(sx, name, pts, body='swag', zs=(250, 310)):
                 y -= 8; gap -= 8; k += 1
             add(f'{name}_w{z}_{k}', '3703', YEL, T(xc, y - 24, z), body); y -= 24; k += 1
 
+# friction pins go on first, their beam after them: a thin beam holds the pins by 10 of the 20 that stick out and pushes on their collars, so they stay
+def supply_pin(sx, e, body='swag', pb='splung'):
+    """hub pin into the build wagon's holder"""
+    n = 'sp0'; supply_base(sx, n, body); wall_holes(sx, n, [(-20, Y0), (100, Y0), (40, Y0)], body)
+    f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
+    f('hold', '32065', RED, T(sx + 40, Y0, 65 + e) @ BEAMX)                                # thin 7L: cross holes at both ends on the rod tips, the build stubs pass its round holes
+    for dx in (-20, 100):
+        f(f'pl{dx}', '50451', BLK, T(sx + dx, Y0, 220 + e) @ ROTZ)                         # 60 .. 380
+        for z in (75, 345, 375): f(f'pb{dx}_{z}', '32123a', YEL, T(sx + dx, Y0, z + e))
+    f('yoke', '32524', RED, T(sx + 40, Y0, 360 + e) @ BEAMX)
+    f('push', '4519', BLK, T(sx + 40, Y0, 370 + e) @ ROTZ)                                 # 340 .. 400: contact for the pusher
+    f('pu1', '32123a', YEL, T(sx + 40, Y0, 345 + e)); f('pu2', '3713', YEL, T(sx + 40, Y0, 380 + e)); f('pu3', '32123a', YEL, T(sx + 40, Y0, 395 + e))
+def supply_tpin(sx, e, body='swag', pb='splung'):
+    """the T-beam's two long pins into the upright beam"""
+    n = 'sp2'; supply_base(sx, n, body); wall_holes(sx, n, [(-160, Y0), (-40, Y0)], body)
+    f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
+    f('hold', '32065', RED, T(sx - 100, Y0, 85 + e) @ BEAMX)                               # holes sx-160 .. sx-40, pins at sx-140, sx-120
+    for dx in (-160, -40):
+        f(f'pl{dx}', '50451', BLK, T(sx + dx, Y0, 240 + e) @ ROTZ)                         # 80 .. 400
+        for z in (95, 355, 385): f(f'pb{dx}_{z}', '32123a', YEL, T(sx + dx, Y0, z + e))
+    f('yoke', '32524', RED, T(sx - 100, Y0, 370 + e) @ BEAMX)
+def supply_hpin(sx, e, body='swag', pb='splung'):
+    """the foot beam's two pins into the T-beam (one above the other): the thin beam is carried by a thick one on two short axles"""
+    n = 'sp4'; supply_base(sx, n, body); wall_holes(sx, n, [(-160, -290), (-160, -330)], body)
+    f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
+    f('hold', '32065', RED, T(sx - 160, Y0, 105 + e) @ BEAMY); f('carr', '40490', DBG, T(sx - 160, Y0, 130 + e) @ BEAMY)
+    for y in (-190, -310):
+        f(f'ca{y}', '4519', BLK, T(sx - 160, y, 130 + e) @ ROTZ)                           # 100 .. 160
+        for z in (115, 145): f(f'cb{y}_{z}', '32123a', YEL, T(sx - 160, y, z + e))
+    for y in (-290, -330):
+        f(f'pl{y}', '50451', BLK, T(sx - 160, y, 270 + e) @ ROTZ)                          # 110 .. 430
+        for z in (115, 145, 375, 405): f(f'pb{y}_{z}', '32123a', YEL, T(sx - 160, y, z + e))
+    f('yoke', '32316', RED, T(sx - 160, -290, 390 + e) @ BEAMY)                          # 5L: its lower end is in the pusher's face band
+
 def supply_vbeam(sx, e, body='swag', pb='splung'):
     """upright beam with the hub pin, and the drive axle: its outer end sits 20 deep in a round hole, a coaxial rod end to end behind it
     (the axle has to go on first: once the T-beam and the foot beam stand out, the unit could not drive past it any more)."""
-    n = 'sp0'; supply_base(sx, n, body); wall_holes(sx, n, [(40, Y0), (-60, Y0), (-100, Y0)], body, zs=(290, 310))
+    n = 'sp1'; supply_base(sx, n, body); wall_holes(sx, n, [(40, Y0), (-60, Y0), (-100, Y0)], body, zs=(290, 310))
     f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
     for dx in (40, -60):
         f(f'pl{dx}', '50451', BLK, T(sx + dx, Y0, 222 + e) @ ROTZ)                         # tip 62
@@ -123,7 +157,7 @@ def supply_vbeam(sx, e, body='swag', pb='splung'):
 
 def supply_tee(sx, e, body='swag', pb='splung'):
     """T-beam with its two pins: a second T on two rods is the tool; two short axles through its crossbar enter the free holes of the part."""
-    n = 'sp1'; supply_base(sx, n, body)
+    n = 'sp3'; supply_base(sx, n, body)
     wall_holes(sx, n, [(-160, Y0), (-120, Y0), (-40, Y0)], body)
     f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
     f('tool', '60484', RED, T(sx - 120, Y0, 130 + e) @ TOOLT)                              # holes x sx-160 (crossbar) .. sx-120, z 120 .. 140
@@ -141,7 +175,7 @@ def supply_tee(sx, e, body='swag', pb='splung'):
 TOOLT = np.array([[0, 0, -1, 0], [1, 0, 0, 0], [0, -1, 0, 0], [0, 0, 0, 1.0]])            # 60484 with the stem along +x, crossbar upright at x -40
 
 def supply_hbeam(sx, e, body='swag', pb='splung'):
-    n = 'sp2'; supply_base(sx, n, body)
+    n = 'sp5'; supply_base(sx, n, body)
     wall_holes(sx, n, [(-160, -290), (-160, -330)], body)
     f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
     for y in (-290, -330):
@@ -153,7 +187,7 @@ def supply_hbeam(sx, e, body='swag', pb='splung'):
 def supply_axles(sx, e, body='swag', pb='splung'):
     """each idler axle's outer end sits in a round-hole sleeve (9L beam), end to end with a coaxial plunger tip in the same hole; two tie
     plungers clamp the sleeve (bushes both sides), so it goes out and comes back with the yoke. Round holes: the axles stay put."""
-    n = 'sp3'; supply_base(sx, n, body)
+    n = 'sp6'; supply_base(sx, n, body)
     coax = [(-160, -330), (-160, -170)]; ties = [(-160, -290), (-160, -210)]
     wall_holes(sx, n, coax + ties, body)
     f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
@@ -172,7 +206,7 @@ def supply_axles(sx, e, body='swag', pb='splung'):
     f('push', '4519', BLK, T(sx - 100, Y0, 370 + e) @ ROTZ)                                # contact for the pusher: 340 .. 400
     for z in (345, 375): f(f'ybD_{z}', '32123a', YEL, T(sx - 100, Y0, z + e))
 
-def supply_sprockets(sx, e, body='swag', pb='splung', name='sp4'):
+def supply_sprockets(sx, e, body='swag', pb='splung', name='sp7'):
     """drive set: the three sprockets with the closed chain already round them (prefab from the chain station), sitting on
     fixed coaxial guides (tips 15 .. 19 LDU off the axle ends: the 20 wide sprockets bridge the gap). Round-hole 2L pads inside the chain loop, pinned to a frame
     behind it, push the set off the guides onto the axles; one plunger moves the frame (bushes both sides)."""
@@ -194,7 +228,7 @@ def supply_sprockets(sx, e, body='swag', pb='splung', name='sp4'):
     f('pl', '23948', BLK, T(sx - 140, Y0, 286 + e) @ ROTZ)                                 # 11L: 176 .. 396
     for z in (181, 211, 365, 395): f(f'plb{z}', '32123a', YEL, T(sx - 140, Y0, z + e))
 
-SUPPLY = {'vbeam': supply_vbeam, 'tee': supply_tee, 'hbeam': supply_hbeam, 'axles': supply_axles, 'driveset': supply_sprockets}
+SUPPLY = {'pin': supply_pin, 'tpin': supply_tpin, 'hpin': supply_hpin, 'vbeam': supply_vbeam, 'tee': supply_tee, 'hbeam': supply_hbeam, 'axles': supply_axles, 'driveset': supply_sprockets}
 def station_state(sx, stage, e, unit_body='unit'):
     """build wagon at sx with all stages before `stage` done, the stage's parts e out on the supply wagon."""
     k = STAGES.index(stage)

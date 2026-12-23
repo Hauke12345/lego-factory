@@ -16,10 +16,10 @@ from rails import SEG
 ZREF = 1520.0                                   # handover |z| (track wagon parked there on the lead-in)
 PITCH = 300 + 2*rails.ARM + 16                  # coupled cart centres
 Z0 = 2560.0
-ZK = [Z0 + k*PITCH for k in range(5)]           # station |z|, S0 .. S4 (S4 furthest out: the chain station sits beyond it)
-ZT0, LT = 4700.0, 11*SEG                        # build lane: start |z|, length
-ZS0, LS = 6280.0, 12*SEG                        # supply lane (reaches past the chain station)
-REFILL = 1300.0                                 # supply train backs off this far to be restocked
+ZK = [Z0 + k*PITCH for k in range(8)]           # station |z|, S0 .. S7 (S7 furthest out: the chain station sits beyond it)
+ZT0, LT = 5980.0, 15*SEG                        # build lane: start |z|, length
+ZS0, LS = 7560.0, 16*SEG                        # supply lane (reaches past the chain station)
+REFILL = 1296.0                                 # supply train backs off this far to be restocked
 for side, sg in (('A', 1), ('B', -1)):
     rails.STRAIGHT['T' + side] = ((-1790.0, sg*ZT0), (0.0, -sg), LT)
     rails.STRAIGHT['S' + side] = ((-1450.0, sg*ZS0), (0.0, -sg), LS)
@@ -32,10 +32,10 @@ def s_S(z): return ZS0 - z
 
 # pushers: canonical XM offset from the cart's sx (-40) and ZM; contact faces checked in tunit tests
 # long-stroke cranks (rc 60): the faces stand 64 back from the retracted yokes, so a backing-off supply train passes every pusher
-SUP_PUSH = {'vbeam': (-20, 570), 'tee': (-80, 570), 'hbeam': (-160, 590), 'axles': (-100, 590), 'driveset': (-140, 590)}
+SUP_PUSH = {'pin': (40, 590), 'tpin': (-100, 570), 'hpin': (-160, 590), 'vbeam': (-20, 570), 'tee': (-80, 570), 'hbeam': (-160, 590), 'axles': (-100, 590), 'driveset': (-140, 590)}
 RCS = 60
 H_PUSH = (-90, 370)                               # handover (B-type pusher, pushes +z; long-stroke crank)
-TR_LONG = {'vbeam': 108.0, 'tee': 90.0, 'hbeam': 70.0}       # these tools stand 60 .. 82 deep: pulled back far enough for the finished chain to pass
+TR_LONG = {'pin': 108.0, 'vbeam': 108.0, 'tpin': 90.0, 'tee': 90.0, 'hpin': 70.0, 'hbeam': 70.0}       # these tools stand 60 .. 82 deep: pulled back far enough for the finished chain to pass
 def trs(stage): return TR_LONG.get(stage, tunit.TRS)
 def e_sup(stage, theta): return float(np.clip(asm2.face_z(theta, SUP_PUSH[stage][1], RCS) - (SUP_PUSH[stage][1] - 190), 0, trs(stage)))
 def e_hand(theta): return float(np.clip(tunit.TRH - (asm2.face_z(theta, H_PUSH[1], RCS) - (H_PUSH[1] - 190)), 0, tunit.TRH))
@@ -127,23 +127,23 @@ def build_side(side, st):
             d = (rear - front)[[0, 2]]; d /= np.linalg.norm(d)
             rails.coupler_at(front, d, f'sc{side}{k}f', f'swag{side}{k}'); rails.coupler_at(rear, -d, f'sc{side}{k}r', f'swag{side}{k - 1}')
     # S5: loose sprockets for the chain station, behind S4
-    z5 = ZK[4] + PITCH + st['train_dz']; s5 = s_S(z5)
+    z5 = ZK[-1] + PITCH + st['train_dz']; s5 = s_S(z5)
     def sbld5(sx0):
-        n0 = len(P); tunit.supply_sprockets(sx0, st['s5e'], body=f'swag{side}5', pb=f'splung{side}5', name='sp5')
+        n0 = len(P); tunit.supply_sprockets(sx0, st['s5e'], body=f'swag{side}X', pb=f'splung{side}X', name='sp5')
         if side == 'B': _mirror_new(n0)
         for p in P[n0:]: p['name'] = side + p['name']
         if st['s5_loaded'] or st['s5theta'] < np.pi:
             if st['s5_loaded'] and st['s5e'] > 0:
-                for q in unit_parts(side, unit_M(side, st['s5e']), ['driveset'], f'spart{side}5', f'ts{side}5'):
-                    if '_spr_' in q['name']: q['M'] = T(sx0 + 40, 0, 0) @ q['M']; q['body'] = f'spart{side}5'; P.append(q)
-    rails.cart('S' + side, s5, sbld5, -40.0, f'swag{side}5', f'sw{side}5')
-    lcheck.RESTING.update({f'swag{side}5': 'rolls on the rails', f'splung{side}5': 'slides in the supply-wagon walls',
-                           f'spart{side}5': 'held by the supply tooling'})
-    sf = s_S(ZK[4] + st['train_dz'])
+                for q in unit_parts(side, unit_M(side, st['s5e']), ['driveset'], f'spart{side}X', f'ts{side}X'):
+                    if '_spr_' in q['name']: q['M'] = T(sx0 + 40, 0, 0) @ q['M']; q['body'] = f'spart{side}X'; P.append(q)
+    rails.cart('S' + side, s5, sbld5, -40.0, f'swag{side}X', f'sw{side}X')
+    lcheck.RESTING.update({f'swag{side}X': 'rolls on the rails', f'splung{side}X': 'slides in the supply-wagon walls',
+                           f'spart{side}X': 'held by the supply tooling'})
+    sf = s_S(ZK[-1] + st['train_dz'])
     front = (rails.cart_frame('S' + side, s5) @ np.array([150, -84, 10, 1.0]))[:3]; rear = rails.cart_stud('S' + side, sf)
     d = (rear - front)[[0, 2]]; d /= np.linalg.norm(d)
-    rails.coupler_at(front, d, f'sc{side}5f', f'swag{side}5'); rails.coupler_at(rear, -d, f'sc{side}5r', f'swag{side}4')
-    rails.loco_at('S' + side, s5, f'sloco{side}', f'sloco{side}', f'sw{side}5', f'swag{side}5')
+    rails.coupler_at(front, d, f'sc{side}Xf', f'swag{side}X'); rails.coupler_at(rear, -d, f'sc{side}Xr', f'swag{side}{len(ZK) - 1}')
+    rails.loco_at('S' + side, s5, f'sloco{side}', f'sloco{side}', f'sw{side}X', f'swag{side}X')
     # ---- pushers (canonical in the parked supply wagon's frame, on the stud grid)
     for k, stage in enumerate(tunit.STAGES):
         G = cart_G('S' + side, s_S(ZK[k]), 260.0*sg)
@@ -160,7 +160,7 @@ def build_side(side, st):
     # ---- chain station at the refill stop (+ the pusher that moves S5's sprockets onto its table)
     if st.get('chain', True):
         import cstation
-        G = cart_G('S' + side, s_S(ZK[4] + REFILL), 260.0*sg)
+        G = cart_G('S' + side, s_S(ZK[-1] + REFILL), 260.0*sg)
         n0 = len(P); cstation.build_canon(cstation.state(st['u_ref']), st)
         XM = _snap(G if side == 'A' else G @ MIR, -40 + SUP_PUSH['driveset'][0], side)
         asm2.pusher('A', st['s5theta'], XM=XM, ZM=SUP_PUSH['driveset'][1], tag=f'C{side}', rc=RCS)
@@ -188,10 +188,10 @@ def layout(taken):
 T_HAND = 26.5                                   # handover push starts (track wagon back at the lead-in, during 'drive')
 SEQ = []                                         # (tau0, tau1, kind, data) relative to the build wagon leaving the handover
 def _seq():
-    t = 0.0; out = [(0.0, 3.0, 'move', (ZREF, ZK[0]))]; t = 3.0
+    out = [(0.0, 2.5, 'move', (ZREF, ZK[0]))]; t = 2.5; n = len(tunit.STAGES)
     for k, stage in enumerate(tunit.STAGES):
-        out.append((t, t + 1.5, 'push', stage)); out.append((t + 1.5, t + 2.5, 'retract', stage)); t += 2.5
-        z1 = ZK[k + 1] if k < 4 else ZREF; dur = 1.0 if k < 4 else 6.0
+        out.append((t, t + 1.2, 'push', stage)); out.append((t + 1.2, t + 1.95, 'retract', stage)); t += 1.95
+        z1 = ZK[k + 1] if k + 1 < n else ZREF; dur = 0.9 if k + 1 < n else 11.0
         out.append((t, t + dur, 'move', (ZK[k], z1))); t += dur
     return out
 SEQ = _seq(); T_LEAVE = 30.0                      # build wagon leaves the handover (tau = 0)
@@ -234,7 +234,7 @@ def state(t, tot):
     u = (tau - SEQ[-1][0]) % tot                  # from the start of the last move (all parts used)
     started = set(done) | ({st['cur']} if st['cur'] else set())
     st['train_dz'] = train_dz(u); st['u_ref'] = u
-    if u < REF['back'][1]: st['loaded'] = set()
+    if u < REF['back'][1] + 4.5: st['loaded'] = {'driveset'} if u >= REF['ret'][0] else set()      # new parts once the build wagon has gone past (6 s)
     elif u < REF['home'][1]:                      # restocked at the refill stop (warehouse: later); the drive set from the chain station
         st['loaded'] = set(tunit.STAGES) - {'driveset'} | ({'driveset'} if u >= REF['ret'][0] else set())
     else: st['loaded'] = set(tunit.STAGES) - started

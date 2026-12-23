@@ -196,10 +196,10 @@ def mirror(n0):
 # ---------------------------------------------------------------- sequence (w: seconds after the empty kit wagon is back)
 def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
 # the kit wagon arrives past the press and waits ahead: its plug shoe could not pass a hanging motor kit. When the kit hangs ready it backs in.
-T_BACKIN = (17.3, 19.3)
-T_FORK, T_REL, T_BACK = (19.3, 20.6), (20.6, 21.4), (21.4, 22.6)           # fork in, ram up, fork (with the kit) back
-T0 = 22.8; T_COME = 2.2; T_DIP, T_LIFT, T_STEP = 0.8, 0.8, 1.05            # the work for the next robot starts when the wagon has left
-T_ON = (22.6, 25.0); GO_ON = 900.0                                          # and ahead again, waiting for the next robot
+T_BACKIN = (18.0, 19.8)
+T_FORK, T_REL, T_BACK = (19.8, 21.0), (21.0, 21.7), (21.7, 22.8)           # fork in, ram up, fork (with the kit) back
+T0 = 22.9; T_COME = 2.0; T_STACK = 40.0; T_DIP, T_LIFT, T_STEP = 0.62, 0.62, 0.85            # the work for the next robot starts when the wagon has left
+T_ON = (22.8, 25.0); GO_ON = 900.0                                          # and ahead again, waiting for the next robot
 T_GIVE = 7.8                                                               # the robot has taken the kit this long before the wagon is back here
 REST = 824.0                                                               # the empty train backs off this far to be restocked
 def r_on(kind, stage):
@@ -208,7 +208,7 @@ def r_on(kind, stage):
     above = STAGES[kind][STAGES[kind].index(stage) - 1]
     return (Y_NEST - H[stage]) - ybot(kind, above)
 def schedule(kind):
-    """[(t0, t1, what, a, b)]: train position (x of wagon 0) and ram travel, t = 22.8 .. 60 (runs over the end of the cycle)."""
+    """[(t0, t1, what, a, b)]: train position (x of wagon 0) and ram travel, t = 22.9 .. 55 (runs over the end of the cycle)."""
     ev = []; t = T0; S = STAGES[kind]; far = stop_x(kind, 'device') + REST; dev = r_on(kind, 'device'); r = -UP; hi = dev - 86.0
     def ram(b, d=T_DIP):
         nonlocal t, r; ev.append((t, t + d, 'ram', r, b)); t += d; r = b
@@ -220,12 +220,13 @@ def schedule(kind):
         ram(348.0 + Y_CN); ev.append((t, t, 'take', f'cov{k}', None)); ram(hi); go(stop_clamp(kind, f'foot{k}'))
         ram(324.0 + Y_CN); ev.append((t, t, 'take', f'foot{k}', None)); ram(hi); go(stop_x(kind, 'device') + clamp_shift(kind, k))
         ram(dev - LOOSE - 32.0); ev.append((t, t, 'clamp', k, None)); ram(hi)
-        go(stop_clamp(kind, 'cov0') if k else stop_x(kind, 'device'))
+        if k: go(stop_clamp(kind, 'cov0'))
+    ev.append((t, t + 0.8, 'ram', r, -UP)); r = -UP; go(far, 2.0); t = T_STACK; go(stop_x(kind, 'device'), T_COME)       # out of the way: the empty kit wagon comes past
     for i, s in enumerate(S):
         ram(r_on(kind, s)); ev.append((t, t, 'take', s, None)); nx = S[i + 1] if i + 1 < len(S) else None
         ram(r_on(kind, nx) - (64.0 if s == 'device' else 40.0) if nx else 0.0, T_LIFT*(1 if nx else 1.6))       # the plug hangs low: over the tray's post
         if nx: go(stop_x(kind, nx))
-    go(far, 3.5); ev.append((t, t, 'reload', None, None))
+    go(far, 2.5); ev.append((t, t, 'reload', None, None))
     return ev
 _SCH = {}
 def state(kind, w, tot=41.0):
