@@ -22,13 +22,15 @@ except OSError:
     import matplotlib; d = matplotlib.get_data_path() + '/fonts/ttf/'; B, F = d + 'DejaVuSans-Bold.ttf', d + 'DejaVuSans.ttf'
 ff = None
 for s in (sys.argv[3:] or ('press', 'transfer', 'closing', 'handover')):
-    fl = sorted(glob.glob(f'{pre}{s}/frames/*.png')); h, w = cv2.imread(fl[0]).shape[:2]
+    fl = sorted(glob.glob(f'{pre}{s}/frames/*.png')); w, h = 1280, 720
     if ff is None: ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', '24', '-i', '-', '-c:v', 'libx264', '-crf', '17', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
     bar = 92; im = Image.new('RGB', (w, bar), (18, 20, 24)); d = ImageDraw.Draw(im)
     d.text((32, 12), CAP[s][0], font=ImageFont.truetype(B, 28), fill=(255, 205, 60)); d.text((32, 50), CAP[s][1], font=ImageFont.truetype(F, 24), fill=(240, 240, 240))
     b = np.array(im)[..., ::-1]
     for k, f in enumerate(fl):
-        I = cv2.imread(f); r = I[h - bar:h]; I[h - bar:h] = cv2.addWeighted(r, .22, b, .9, 0)
+        I = cv2.imread(f)
+        if I.shape[1] != w: I = cv2.resize(I, (w, h), interpolation=cv2.INTER_LANCZOS4)
+        r = I[h - bar:h]; I[h - bar:h] = cv2.addWeighted(r, .22, b, .9, 0)
         if s != 'transfer' and k < 6: I = cv2.convertScaleAbs(I, alpha=(k + 1)/7)
         if s != 'press' and len(fl) - k <= 6: I = cv2.convertScaleAbs(I, alpha=(len(fl) - k)/7)
         ff.stdin.write(I.tobytes())
