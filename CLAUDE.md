@@ -49,7 +49,7 @@ Python in `src/`; nothing important lives outside this repo except the public LD
 - `ldr.py` part loader + LDCad snaps · `lcheck.py` clash/fit/gear checker (`run(P)`) · `lsweep.py` sweeps a cycle.
 - Robots: `worker2.py` (core, track units trackL/trackR, head; `track_path()` gives the 34-link chain loop),
   `mods.py`, `lowmods.py`, `periph.py`, `tug.py`.
-- Final assembly line: `line3.py` (`PHASES`, `cycle(t, cfg)`, `build(st)`; configs `builder` and `tug`), `asm2.py`
+- Final assembly line: `line3.py` (`PHASES`, `cycle(t, cfg)`, `build(st)`; configs `builder`, `tug`, `placer`, `lifter`), `asm2.py`
   (track-unit cell, crank pusher `asm2.pusher`), `cell.py`, `shoulder.py`, `rails.py`.
 - Track-unit line: `tline.py` (build wagon visits S0..S7, supply train S0..S7 + a wagon with loose sprockets ('X') + loco, timeline `state()`, refill table
   `REF`), `tunit.py` (build/supply wagons and their tooling).
@@ -65,6 +65,9 @@ Python in `src/`; nothing important lives outside this repo except the public LD
   friction pins into the shoulder brick.
 - Tools: `tools.py` (hook, gripper; every joint along the motor's output axis), `toolst.py` (tool press on lane UA with supply train on
   lane E: beam, motor axle, cross axle, head), `shoulder.py` (tool station: the tool wagon pushes the finished tool into the kit motor).
+- Arm press: `armst.py` (configs `placer`, `lifter` of `line3.CFG`: one supply wagon and one push per part group, 12 / 11 steps in `steps(kind)`,
+  U-shaped siding lane G instead of lane E, own tool wagon `carrier()`; the arm is built level, `arms.FIT`). Test one step alone like
+  `/work/t_arm.py`: module parts so far + `supply(step, e, ...)` at e = 98, 40, 14, 4, 0.
 - Robot family: `arms.py` (level parallel-link arm: `arm(add, 'place'|'fork', a)`, `angle_for(y)`), `variants.py` (robots builder, tug, placer,
   lifter on one chassis + two working scenes), `site_wall.py` (placer lays a wall from bricks brought by train). Run each file for its check.
 - Checks: `sweep_box.py CFG x0 x1 z0 z1 t ...` (one plan box of the full line, ~2 s per time point), `nightly.sh OUT OFFSET [region ...]` (all
@@ -90,8 +93,8 @@ shoulder kits (pin press for the 1x8 bricks, kit press for clamps, plates, brick
 Boundary agreed with the user's rules: trains with single parts in their nests, and pallets with the hub (batteries, program), come from outside.
 Not made: the fold of the 25 cm cables. Device, tray and folded cable lie loose on top of each other in the nest when the train arrives; the
 kit press closes two clamps (cover + two feet each) over the cable and seats the tray. Laying the cable itself is not solved.
-Placer and lifter are models with working scenes; the line has no station for their arm yet (all joints lie along one axis, so the
-tool-press principle fits: links first, then pins, crank + upright beam, base beam, tool head).
+Placer and lifter are built by the line too (arm press). Open there: the counterweight brick (73090b, studs into the hub's back) is not fitted by
+the line; without it the lifter has 3 mm tipping margin (sim/balance.py).
 NOT physics-tested: press forces, clutch grip (4 studs at the head against 8+), axles staying put in round holes, links crossing the ledge,
 the flag pawl. Physics-tested (MuJoCo): closing the chain, link 34, driving with two sprockets.
 Timing traps: the empty kit wagon passes the press at ta 13-14 (the parts train must be away then, `T_STACK`); the pin wagon may only pass

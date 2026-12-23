@@ -3,7 +3,7 @@ import sys, bom
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 CODE = {'Track unit': 'TU', 'Track frame': 'FR', 'Drive set': 'DS', 'Shoulder brick': 'SP', 'Shoulder base': 'SB', 'Motor base': 'MB', 'Cable clamp': 'CC',
-        'Motor kit': 'MK', 'Sensor kit': 'SK', 'Hook tool': 'HT', 'Gripper tool': 'GT'}
+        'Motor kit': 'MK', 'Sensor kit': 'SK', 'Hook tool': 'HT', 'Gripper tool': 'GT', 'Placer arm': 'PA', 'Lifter arm': 'LA'}
 FILL = {0: 'BFD3EA', 1: 'DCE8F5', 2: 'EDF3FA', 3: 'F6F9FC'}
 wb = Workbook(); fill = lambda h: PatternFill('solid', fgColor=h)
 def sheet(name, head, widths, first=False):
@@ -34,20 +34,21 @@ for rb in bom.ROBOTS:
 ws.sheet_properties.outlinePr.summaryBelow = False
 N = r0 - 1; R = lambda c: f'BOM!${c}$2:${c}${N}'
 # ---- modules
-wm = sheet('Modules', ['Module', 'Code', 'Parts each', 'Per builder', 'Per tug', 'Holds together when carried?', 'Made today'], [24, 8, 8, 9, 8, 44, 36])
+wm = sheet('Modules', ['Module', 'Code', 'Parts each'] + [f'Per {r.lower()}' for r in bom.ROBOTS] + ['Holds together when carried?', 'Made today'], [24, 8, 8] + [9]*len(bom.ROBOTS) + [44, 36])
 for n, (x, r) in sorted(seen.items(), key=lambda k: list(CODE).index(k[0])):
     wm.append([n, CODE[n], f'=BOM!D{r}/BOM!C{r}'] + [f'=SUMIFS({R("C")},{R("F")},$B{wm.max_row + 1},{R("I")},"{rb}")' for rb in bom.ROBOTS] + [x['note'], x['where']])
 wrap(wm)
 # ---- parts
-wp = sheet('Parts', ['Part', 'Part no.', 'Per builder', 'Per tug', 'One of each'], [36, 11, 11, 9, 11])
+NR = len(bom.ROBOTS); LAST = chr(66 + NR)
+wp = sheet('Parts', ['Part', 'Part no.'] + [f'Per {r.lower()}' for r in bom.ROBOTS] + ['One of each'], [36, 11] + [9]*NR + [11])
 tot = {}
 for rb in bom.ROBOTS:
     for x in bom.flat(rb):
         if x['kind'] == 'Part': tot[x['part']] = tot.get(x['part'], 0) + x['total']
 for k in sorted(tot, key=lambda k: (-tot[k], k)):
     r = wp.max_row + 1
-    wp.append([bom.NAMES[k], k] + [f'=SUMIFS({R("C")},{R("F")},$B{r},{R("I")},"{rb}")' for rb in bom.ROBOTS] + [f'=C{r}+D{r}']); wp.cell(r, 2).number_format = '@'
-r = wp.max_row + 1; wp.append(['Total', None] + [f'=SUM({c}2:{c}{r - 1})' for c in 'CDE'])
+    wp.append([bom.NAMES[k], k] + [f'=SUMIFS({R("C")},{R("F")},$B{r},{R("I")},"{rb}")' for rb in bom.ROBOTS] + [f'=SUM(C{r}:{LAST}{r})']); wp.cell(r, 2).number_format = '@'
+r = wp.max_row + 1; wp.append(['Total', None] + [f'=SUM({c}2:{c}{r - 1})' for c in [chr(67 + k) for k in range(NR + 1)]])
 for c in wp[r]: c.font = Font(bold=True)
 # ---- build order
 STEPS = [('FR', 'Hub pin into the holder of the build wagon', 'Straight in', 'Friction pin', 'Unit line, station 1'),
@@ -68,6 +69,8 @@ STEPS = [('FR', 'Hub pin into the holder of the build wagon', 'Straight in', 'Fr
  ('HT, GT', 'Double-bent beam onto the rods of the tool wagon', 'Straight in', 'Held on rods', 'Tool press'),
  ('HT, GT', '4L axle and 12L cross axle through the beam', 'Straight in', 'Axle fit', 'Tool press'),
  ('HT, GT', 'Hook beam or two gripper bricks onto the cross axle', 'Straight in', 'Axle fit', 'Tool press'),
+ ('PA, LA', 'Two links onto the rods of the arm wagon, then their pins, crank, upright beam and motor axle', 'Straight in, 6 pushes', 'Friction pins, axle fit', 'Arm press'),
+ ('PA, LA', 'Base beam, L-beam and their pins; last the clutch brick or the second fork beam', 'Straight in, 5 or 6 pushes', 'Friction pins', 'Arm press'),
  ('Robot', 'Hub with batteries and program arrives on its pallet', 'Placed', 'None', 'Comes from outside'),
  ('Robot', 'Motor kit and sensor kit onto the shoulders; the plugs go in with them', 'Sideways', 'Friction pins, plugs', 'Main line'),
  ('Robot', 'Both track units onto the hub', 'Sideways', 'Friction pin, axle fit', 'Main line'),
@@ -80,7 +83,7 @@ wrap(wo)
 PR = [('All trains', 'Single parts lie in their nests when the trains arrive', 'Loading the trains is outside this factory', 'Loader robots (placer) later'),
  ('MK, SK', 'The cable comes folded and is laid loose on its tray', 'Folding a soft cable is not solved', 'Test it with a cable simulation first'),
  ('All', 'Joints are checked for geometry and rigidity, not for strength', 'Friction joints may slip under load', 'Physics test of the loaded arm and of the presses'),
- ('Placer, lifter', 'Their long arm has no station yet', 'The line makes builder and tug only', 'A second tool press; all its joints lie along one axis')]
+ ('Placer, lifter', 'Their counterweight brick is not fitted by the line', 'Without it the lifter tips forward easily', 'Fit it at the tool station from behind')]
 wx = sheet('Open points', ['Where', 'What is open', 'What it means', 'Next step'], [16, 46, 44, 46])
 for x in PR: wx.append(x)
 wrap(wx)

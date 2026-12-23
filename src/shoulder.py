@@ -25,7 +25,7 @@ DY_PUSH = 336.0                          # crank pusher raised fourteen bricks
 XM_OFF = -60.0
 ZM = ZEND + 190.0
 lcheck.RESTING.update({'usled': 'rolls on the rails', 'utool': 'hangs on the plunger tips', 'uplung': 'slides in the bearing beams', 'upusherA': 'slides on the ledge'})
-rails.LANE_DEF['UA'] = (LZ, -1.0); rails.NLANE['UA'] = 7      # runs on to the tool press (toolst.py)
+rails.LANE_DEF['UA'] = (LZ, -1.0); rails.NLANE['UA'] = 8      # runs on to the tool press (toolst.py)
 
 # ---------------------------------------------------------------- robot height on the rails (rests on its lowest link edge)
 _C = np.array([[x, -8, z, 1] for x in (-26, 26) for z in (-1, 11)], float).T
@@ -63,7 +63,7 @@ BEAMV = col3((1, 0, 0), (0, 0, 1), (0, -1, 0))                                  
 def tool(Mr, e, kind, body='utool', a=0.0, only=None):
     import tools, arms
     f = lambda n, p, c, M: add(f'ut_{n}', p, c, Mr @ T(-e, 0, 0) @ M, body) if only is None or n in only else None
-    if kind in arms.HOME: arms.arm(f, kind, a or arms.HOME[kind])
+    if kind in arms.HOME: arms.arm(f, kind, a or arms.FIT)
     else: tools.tool(f, kind, a)
 
 # ---------------------------------------------------------------- raised crank pusher
@@ -104,15 +104,18 @@ def layout(taken=None, base_taken=frozenset()):
     cells = set(rails.baseplates('UA')) | {(x, z) for x in (-2880, -3520) for z in (330, -310)} | {(-3520, 970)}
     for cx, cz in sorted(cells - set(base_taken)): add(f'baseU{cx}_{cz}', '3811', LBG, T(cx, 0, cz))
 
-def s_station(): return rails.s_of_x('UA', SXT)
+ARMS = ('place', 'fork')                            # tools of armst.py: their wagon carries the arm off-centre
+def sx_stop(kind=None): return SXT - (140.0 if kind in ARMS else 0.0)
+def s_station(kind=None): return rails.s_of_x('UA', sx_stop(kind))
 S_WAIT = 300.0
 def station(st):
     """st: ucart (path parameter of the tool wagon), utheta, ue (plunger offset), tool_on_wagon, tool (kind), robot_M_station."""
-    e = st['ue']
+    e = st['ue']; x0 = sx_stop(st['tool']); arm = st['tool'] in ARMS
     def build(sx):
-        carrier(sx, e)
-        if st['tool_on_wagon']: tool(T(sx - SXT, 0, 0) @ st['robot_M_station'], e, st['tool'], only=st.get('tool_parts'))
+        if arm: import armst; armst.carrier(sx, e)
+        else: carrier(sx, e)
+        if st['tool_on_wagon']: tool(T(sx - x0, 0, 0) @ st['robot_M_station'], e, st['tool'], only=st.get('tool_parts'))
     sc = st['ucart']
-    rails.cart('UA', sc, build, SXT, 'usled', 'uw')
+    rails.cart('UA', sc, build, x0, 'usled', 'uw')
     rails.loco_at('UA', sc, 'uloco', 'uloco', 'uw', 'usled')
     pusher(st['utheta'], XM)

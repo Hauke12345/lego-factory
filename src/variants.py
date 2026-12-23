@@ -56,13 +56,13 @@ def tool_at(kind, t):
     return z, y, done
 def crate(z, y, body):
     """six studs wide, four deep; two runners leave room for the fork; y = underside of the runners"""
-    x = -250.0 + XL
+    x = -220.0
     for s in (-1, 1): add(f'crt_run{s}', '3010', BLU, T(x + 50*s, y - 24, z) @ R('y', 90), body)
     add('crt_floor', '3032', DBG, T(x, y - 32, z), body)
     for s in (-1, 1):
         add(f'crt_w{s}', '3009', YEL, T(x, y - 56, z + 30*s), body)
         add(f'crt_e{s}', '3004', YEL, T(x + 50*s, y - 56, z) @ R('y', 90), body)
-XL = -10.0                                          # lifter's centre line: the crate's studs line up
+XL = 10.0                                           # lifter's centre line: the crate's studs line up
 def build(kind, t):
     P.clear(); lcheck.RESTING.update({'load': 'on the tool', 'robot': 'stands on its tracks'})
     z, y, done = tool_at(kind, t); x0 = XR if kind == 'placer' else XL
@@ -70,7 +70,7 @@ def build(kind, t):
         for xx in (-320, 320): add(f'bp{xx}_{zz}', '3811', 74 if xx < 0 else LBG, T(xx, 0, zz))
     zr = 0.0; ph = 0.0
     for _ in range(3):                              # the arm angle fixes the reach, the reach the robot's place, its place the track phase
-        a = arms.angle_for(y - ground(ph), END[kind]); zr = z - arms.wrist(a)[1]; ph = -zr
+        a = arms.angle_for(y - ground(ph), END[kind]); zr = z + (arms.REACH['place'] if kind == 'placer' else 0.0) - arms.wrist(a)[1]; ph = -zr
     M = T(x0, ground(ph), zr); robot(kind, M, a, ph)
     if kind == 'placer':
         for i in range(3):
@@ -81,12 +81,11 @@ def build(kind, t):
             add(f'wb{i}', '3001', (RED, YEL, BLU)[i], T(-200, yb, zb) @ R('y', 90), bd)
     else:
         for xx in (-60, 60):
-            for k in range(5): add(f'tb{xx}_{k}', '3001', DBG if k % 2 else LBG, T(-260 + xx*(4/3), -24*(k + 1), TABLE[0]) @ R('y', 90))
-        add('tbtop', '3036', LBG, T(-260, -128, TABLE[0]) @ R('y', 0)); 
+            for k in range(5): add(f'tb{xx}_{k}', '3001', DBG if k % 2 else LBG, T(-220 + xx*(4/3), -24*(k + 1), TABLE[0]) @ R('y', 90))
+        add('tbtop', '3036', LBG, T(-220, -128, TABLE[0]) @ R('y', 0)); 
         for xx in (-60, -20, 20, 60):
-            add(f'tbt{xx}', '87079', DBG, T(-260 + xx, -136, TABLE[0]) @ R('y', 90))
-        for xx in (-60, 60):
-            for dz in (-20, 20): add(f'gt{xx}_{dz}', '3068b', DBG, T(-260 + xx, -8, CR0[0] + dz))
+            add(f'tbt{xx}', '87079', DBG, T(-220 + xx, -136, TABLE[0]) @ R('y', 90))
+        for xx in (-50, 50): add(f'gt{xx}', '2431', DBG, T(-220 + xx, -8, CR0[0]) @ R('y', 90))       # one stud wide: the track passes just beside it
         if ('put', 0) in done: crate(TABLE[0], TABLE[1], 'load')
         elif ('take', 0) in done: crate(z - 52.0, y + 5.5, 'load')
         else: crate(*CR0, 'load')

@@ -1,4 +1,110 @@
 robot,level,kind,item,part,qty,total_per_robot,joint_or_stability,made
+Placer,0,Robot,Placer robot,,1,1,,
+Placer,1,Part,Move Hub (88006),26910,1,1,Core; batteries and program go in first,
+Placer,1,Module,Track unit,,2,2,Yes; the chain keeps the idler sprockets in line,Unit line
+Placer,2,Module,Track frame,,1,2,Yes: every joint has two pins,Unit line
+Placer,3,Part,Beam 13L,41239,1,2,Upright beam,
+Placer,3,Part,Friction pin,2780,1,2,To the hub,
+Placer,3,Part,T-beam 3x3,60484,1,2,"T-beam, on the upright beam",
+Placer,3,Part,Long friction pin 3L,6558,2,4,T-beam to upright beam,
+Placer,3,Part,Beam 9L,40490,1,2,"Foot beam, on the T-beam",
+Placer,3,Part,Friction pin,2780,2,4,Foot beam to T-beam,
+Placer,2,Part,Axle 5L,32073,1,2,"Through the upright beam, into the hub output",
+Placer,2,Part,Axle 3L,4519,2,4,"Through the foot beam, turn freely",
+Placer,2,Module,Drive set,,1,2,"No, needs a carrier",Chain station
+Placer,3,Part,Gear 24T (sprocket),3648b,3,6,Set on the chain-station table,
+Placer,3,Part,Tread link,3873,34,68,Snapped on one by one,
+Placer,1,Module,Motor kit,,1,1,Yes,Kit press
+Placer,2,Module,Motor base,,1,1,Yes,Kit press
+Placer,3,Module,Shoulder brick,,1,1,Yes,Pin press
+Placer,4,Part,Technic brick 1x8,3702,1,1,Base part,
+Placer,4,Part,Friction pin,2780,3,3,Pressed sideways into the brick; free ends go into the hub,
+Placer,3,Part,Plate 1x8,3460,1,1,"Studs, on the brick",
+Placer,3,Part,Plate 4x8,3035,1,1,"Studs, on the 1x8 plate",
+Placer,2,Part,Boost motor with cable (88008),26913,1,1,"Studs, on the base; output outwards",
+Placer,2,Part,Plate 4x8,3035,1,1,"Cable tray, studs on the motor",
+Placer,2,Module,Cable clamp,,2,2,Yes,Kit press
+Placer,3,Part,Brick 1x2,3004,2,4,"Two feet, one at each end",
+Placer,3,Part,Plate 2x4,3020,1,2,"Studs, across both feet",
+Placer,1,Module,Sensor kit,,1,1,Yes,Kit press
+Placer,2,Module,Shoulder base,,1,1,Yes,Kit press
+Placer,3,Module,Shoulder brick,,1,1,Yes,Pin press
+Placer,4,Part,Technic brick 1x8,3702,1,1,Base part,
+Placer,4,Part,Friction pin,2780,3,3,Pressed sideways into the brick; free ends go into the hub,
+Placer,3,Part,Plate 1x8,3460,1,1,"Studs, on the brick",
+Placer,3,Part,Plate 2x8,3034,1,1,"Studs, on the 1x8 plate",
+Placer,2,Part,Brick 2x4,3001,1,1,"Spacer, studs on the shoulder base",
+Placer,2,Part,Color/distance sensor with cable (88007),26912,1,1,"Studs, on the spacer",
+Placer,2,Part,Plate 4x8,3035,1,1,"Cable tray, studs on the sensor",
+Placer,2,Module,Cable clamp,,2,2,Yes,Kit press
+Placer,3,Part,Brick 1x2,3004,2,4,"Two feet, one at each end",
+Placer,3,Part,Plate 2x4,3020,1,2,"Studs, across both feet",
+Placer,1,Module,Placer arm,,1,1,Yes,Arm press
+Placer,2,Part,Beam 5L,32316,1,1,"On the motor face, with two pins",
+Placer,2,Part,Friction pin,2780,2,2,Base beam to motor,
+Placer,2,Part,"Axle 4L, round middle",99008,1,1,4L axle with round middle: motor to crank,
+Placer,2,Part,Bent beam 3x7,32271,1,1,"Crank, cross hole on the axle",
+Placer,2,Part,Friction pin,2780,2,2,Crank to upper link,
+Placer,2,Part,Beam 15L,32278,2,2,Upper and lower link,
+Placer,2,Part,Smooth pin 3L,32556,1,1,Lower link pivot on the base beam,
+Placer,2,Part,Smooth pin,3673,2,2,Link pivots on the upright beam,
+Placer,2,Part,Beam 9L,40490,1,1,Upright beam,
+Placer,2,Part,Bent beam 3x5,32526,1,1,L-beam on the upright beam,
+Placer,2,Part,Friction pin,2780,2,2,L-beam to upright beam,
+Placer,2,Part,Friction pin,2780,2,2,Brick to L-beam,
+Placer,2,Part,Technic brick 1x4,3701,1,1,Clutch onto a row of four studs,
+Lifter,0,Robot,Lifter robot,,1,1,,
+Lifter,1,Part,Move Hub (88006),26910,1,1,Core; batteries and program go in first,
+Lifter,1,Module,Track unit,,2,2,Yes; the chain keeps the idler sprockets in line,Unit line
+Lifter,2,Module,Track frame,,1,2,Yes: every joint has two pins,Unit line
+Lifter,3,Part,Beam 13L,41239,1,2,Upright beam,
+Lifter,3,Part,Friction pin,2780,1,2,To the hub,
+Lifter,3,Part,T-beam 3x3,60484,1,2,"T-beam, on the upright beam",
+Lifter,3,Part,Long friction pin 3L,6558,2,4,T-beam to upright beam,
+Lifter,3,Part,Beam 9L,40490,1,2,"Foot beam, on the T-beam",
+Lifter,3,Part,Friction pin,2780,2,4,Foot beam to T-beam,
+Lifter,2,Part,Axle 5L,32073,1,2,"Through the upright beam, into the hub output",
+Lifter,2,Part,Axle 3L,4519,2,4,"Through the foot beam, turn freely",
+Lifter,2,Module,Drive set,,1,2,"No, needs a carrier",Chain station
+Lifter,3,Part,Gear 24T (sprocket),3648b,3,6,Set on the chain-station table,
+Lifter,3,Part,Tread link,3873,34,68,Snapped on one by one,
+Lifter,1,Module,Motor kit,,1,1,Yes,Kit press
+Lifter,2,Module,Motor base,,1,1,Yes,Kit press
+Lifter,3,Module,Shoulder brick,,1,1,Yes,Pin press
+Lifter,4,Part,Technic brick 1x8,3702,1,1,Base part,
+Lifter,4,Part,Friction pin,2780,3,3,Pressed sideways into the brick; free ends go into the hub,
+Lifter,3,Part,Plate 1x8,3460,1,1,"Studs, on the brick",
+Lifter,3,Part,Plate 4x8,3035,1,1,"Studs, on the 1x8 plate",
+Lifter,2,Part,Boost motor with cable (88008),26913,1,1,"Studs, on the base; output outwards",
+Lifter,2,Part,Plate 4x8,3035,1,1,"Cable tray, studs on the motor",
+Lifter,2,Module,Cable clamp,,2,2,Yes,Kit press
+Lifter,3,Part,Brick 1x2,3004,2,4,"Two feet, one at each end",
+Lifter,3,Part,Plate 2x4,3020,1,2,"Studs, across both feet",
+Lifter,1,Module,Sensor kit,,1,1,Yes,Kit press
+Lifter,2,Module,Shoulder base,,1,1,Yes,Kit press
+Lifter,3,Module,Shoulder brick,,1,1,Yes,Pin press
+Lifter,4,Part,Technic brick 1x8,3702,1,1,Base part,
+Lifter,4,Part,Friction pin,2780,3,3,Pressed sideways into the brick; free ends go into the hub,
+Lifter,3,Part,Plate 1x8,3460,1,1,"Studs, on the brick",
+Lifter,3,Part,Plate 2x8,3034,1,1,"Studs, on the 1x8 plate",
+Lifter,2,Part,Brick 2x4,3001,1,1,"Spacer, studs on the shoulder base",
+Lifter,2,Part,Color/distance sensor with cable (88007),26912,1,1,"Studs, on the spacer",
+Lifter,2,Part,Plate 4x8,3035,1,1,"Cable tray, studs on the sensor",
+Lifter,2,Module,Cable clamp,,2,2,Yes,Kit press
+Lifter,3,Part,Brick 1x2,3004,2,4,"Two feet, one at each end",
+Lifter,3,Part,Plate 2x4,3020,1,2,"Studs, across both feet",
+Lifter,1,Module,Lifter arm,,1,1,Yes,Arm press
+Lifter,2,Part,Beam 5L,32316,1,1,"On the motor face, with two pins",
+Lifter,2,Part,Friction pin,2780,2,2,Base beam to motor,
+Lifter,2,Part,"Axle 4L, round middle",99008,1,1,4L axle with round middle: motor to crank,
+Lifter,2,Part,Bent beam 3x7,32271,1,1,"Crank, cross hole on the axle",
+Lifter,2,Part,Friction pin,2780,2,2,Crank to upper link,
+Lifter,2,Part,Beam 15L,32278,2,2,Upper and lower link,
+Lifter,2,Part,Smooth pin 3L,32556,1,1,Lower link pivot on the base beam,
+Lifter,2,Part,Smooth pin,3673,2,2,Link pivots on the upright beam,
+Lifter,2,Part,Beam 9L,40490,1,1,Upright beam,
+Lifter,2,Part,Bent beam 3x5,32526,2,2,"Fork, two L-beams side by side",
+Lifter,2,Part,Long friction pin 3L,6558,2,2,Fork to upright beam,
 Builder,0,Robot,Builder robot,,1,1,,
 Builder,1,Part,Move Hub (88006),26910,1,1,Core; batteries and program go in first,
 Builder,1,Module,Track unit,,2,2,Yes; the chain keeps the idler sprockets in line,Unit line

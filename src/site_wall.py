@@ -1,6 +1,6 @@
 """Building site: a placer robot (variants.py) builds a wall in running bond from bricks that a train brings.
 Rail lane W crosses in front of the robot; the loco moves the brick wagon on by one nest per brick, so the next brick always stands on the
-robot's working line (x -200). The robot takes it from above (four studs at the tool against two on the wagon), backs up, sets it down
+robot's working line (x -200). The robot takes it from above (a row of four studs at the tool against two on the wagon), backs up, sets it down
 (eight studs and more below against four at the tool) and comes back. Studs in world: x = 10, z = 0 (mod 20).
 build(t), t = 0 .. DUR.   usage: python3 site_wall.py [N [k0 k1]]   clash check over the scene"""
 import numpy as np
@@ -70,7 +70,7 @@ def build(t):
     for cx, cz in sorted(cells): add(f'bp{cx:.0f}_{cz:.0f}', '3811', 74 if cz > -1000 and cx < 0 else LBG, T(cx, 0, cz))
     zr = 0.0; ph = 0.0
     for _ in range(3):
-        a = arms.angle_for(y - variants.ground(ph)); zr = z - arms.wrist(a)[1]; ph = -zr
+        a = arms.angle_for(y - variants.ground(ph)); zr = z + arms.REACH['place'] - arms.wrist(a)[1]; ph = -zr
     variants.robot('placer', T(0, variants.ground(ph), zr), a, ph)
     for i, (zb, yb, pt, c) in enumerate(PLAN):
         if ('put', i) in done: add(f'wb{i}', pt, c, T(XW, yb, zb) @ R('y', 90), 'frame')

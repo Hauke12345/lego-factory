@@ -24,7 +24,7 @@ for kind, load, rng in (('builder', 2.3, (0, 125)), ('tug', 0, (0, 125)), ('plac
             if p['part'].startswith('~'): continue
             q = mass(p['part']); m.append(q[0]); c.append((p['M'] @ np.r_[q[1], 1])[:3])
         if load:
-            g = [p for p in P if p['name'].split('_', 1)[1].startswith(('ut_t_grip', 't_grip', 't_tine', 'ut_t_tine'))] or [P[-1]]
+            g = [p for p in P if p['name'].split('_', 1)[1].startswith(('ut_t_grip', 't_grip', 't_foot0', 'ut_t_foot0'))] or [P[-1]]
             m.append(load); c.append(np.mean([p['M'][:3, 3] for p in g], 0) + [0, 20, -50 if kind == 'lifter' else 0])
         m = np.array(m); c = np.array(c); cg = (m[:, None]*c).sum(0)/m.sum(); out.append((a, m.sum(), cg))
     f = min(out, key=lambda o: o[2][2] + 80); s = max(out, key=lambda o: abs(o[2][0])); h = 30 - f[2][1]
