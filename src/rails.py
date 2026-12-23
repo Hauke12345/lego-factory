@@ -23,7 +23,7 @@ class Path:
     """chain of straights and arcs; s runs from the far (feed) end towards and through the station lane."""
     def __init__(self, p, h):
         self.p0 = np.array(p, float); self.h0 = np.array(h, float); self.segs = []; self.L = 0.0
-        self.p = self.p0.copy(); self.h = self.h0.copy()
+        self.p = self.p0.copy(); self.h = self.h0.copy(); self.loop = False
     def S(self, L):
         self.segs.append(('S', self.p.copy(), self.h.copy(), L)); self.p = self.p + self.h*L; self.L += L; return self
     def A(self, ang, turn):                         # turn = +1 left (towards +z when heading +x), -1 right
@@ -33,7 +33,7 @@ class Path:
         th = turn*ang; Rm = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
         self.p = c + Rm @ (self.p - c); self.h = Rm @ self.h; self.L += RC*ang; return self
     def at(self, s):
-        s = float(s)
+        s = float(s) % self.L if self.loop else float(s)
         for sg in self.segs:
             L = sg[3]
             if s <= L or sg is self.segs[-1]:
@@ -69,6 +69,7 @@ class Path:
 
 # ---------------------------------------------------------------- lane paths
 LANE_XJ = {'A': -1450.0 + RC, 'B': -1450.0 + RC, 'KA': 1920.0, 'KB': 1920.0, 'UA': -2880.0}   # where the curve meets the lane straight
+LOOP = {}                                                # lane -> straights beside the line, for lanes that run as an oval
 LEAD = {'A': 4, 'B': 4}                                  # lead-in straights (A/B: long, the track-unit handover sits on them)
 LANE_DEF = {'TA': (-80.0, 1.0), 'TB': (80.0, 1.0), 'SA': (260.0, 1.0), 'SB': (-260.0, 1.0)}   # straight lanes: canonical (zc, hx)
 STRAIGHT = {}                                            # lane -> (start plan point, heading, length): registered by tline
@@ -77,13 +78,16 @@ def lane_path(lane):
     Lead-in straight from the side, a 90-degree R40 curve, then the lane straight past the station."""
     if lane in STRAIGHT:
         p0, h, L = STRAIGHT[lane]; return Path(p0, h).S(L)
-    zc, hx = _lane(lane); sz = np.sign(zc); xj = LANE_XJ[lane]; nlane = 4; nl = LEAD.get(lane, 1)
+    zc, hx = _lane(lane); sz = np.sign(zc); xj = LANE_XJ[lane]; nlane = LOOP.get(lane, 4); nl = LEAD.get(lane, 1)
     p0 = (xj - hx*RC, zc + sz*(RC + nl*SEG))
     for turn in (1, -1):
         P = Path(p0, (0, -sz)); P.S(nl*SEG).A(np.pi/2, turn)
         if abs(P.p[1] - zc) < 1 and abs(P.p[0] - xj) < 1 and P.h[0]*hx > 0.99: break
     else: raise RuntimeError('lane path does not close')
     P.S(nlane*SEG)
+    if lane in LOOP:                                     # closed oval: two outer curves and the outer straight lead back to the lead-in
+        P.A(np.pi/2, turn).S(nl*SEG).A(np.pi/2, turn).S(nlane*SEG).A(np.pi/2, turn); P.loop = True
+        assert np.linalg.norm(P.p - P.p0) < 1, 'oval does not close'
     return P
 
 _PATHS = {}
@@ -101,7 +105,7 @@ def track(lane):
 
 def baseplates(lane):
     """32x32 baseplates under the curve and lead-in (centres on the 640 grid used by the stations)."""
-    P = path(lane); pts = [P.at(s)[0] for s in np.linspace(0, P.L, 80)]
+    P = path(lane); pts = [P.at(s)[0] for s in np.linspace(0, P.L, max(80, int(P.L/40)))]
     cells = set()
     for x, z in pts:
         for dx in (-100, 0, 100):
@@ -152,7 +156,8 @@ def wagon_wheels(sx, zc, body, tag):
 LOCO_YB = RAIL_TOP - 22.9 - 50                    # deck top: wheel axle 50 below it, tread on the rail
 AX_F, AX_R = 140.0, -60.0                         # axle x in the hub frame (front axle under the outputs)
 LOCO_MID = 0.5*(AX_F + AX_R); LOCO_HALF = 0.5*(AX_F - AX_R)
-def loco(W, tag, body):
+DRIVE_SIDE = {'KA': 1, 'KB': -1, 'A': -1, 'B': 1, 'UA': 1}                    # loco output that carries the wheel gears where the neighbour lane is close (others: away from the main line)
+def loco(W, tag, body, side=None):
     """W: 4x4 world frame of the loco (origin on the track centre line midway between the axles, x forward)."""
     yb = LOCO_YB
     a = lambda n, p, c, M: add(f'{tag}_{n}', p, c, W @ T(-LOCO_MID, 0, 0) @ M, body)
@@ -169,6 +174,7 @@ def loco(W, tag, body):
         a(f'ax{k}', '3707', BLK, T(xa, yb + 50, 0) @ R('y', 90))
     # only the output on the side away from the main line drives (the inner gear train would brush the flap pallet's hinge lugs)
     zs = [sz for sz in (-1, 1) if abs((W @ T(-LOCO_MID, 0, 0) @ np.array([AX_F, 0, 70*sz, 1.0]))[2]) >= abs((W @ T(-LOCO_MID, 0, 0) @ np.array([AX_F, 0, -70*sz, 1.0]))[2])]
+    if side: zs = [side]
     for sz in zs:
         a(f'out{sz}', '4519', BLK, T(AX_F, yb - 30, 74*sz) @ R('y', 90))            # 3L axle in the hub output (16 deep)
         a(f'g40{sz}', '3649', LBG, T(AX_F, yb - 30, 70*sz))
@@ -229,5 +235,5 @@ def train_couplers(lane, s_cart, tagc, bodyc, tagl, bodyl):
 def loco_at(lane, s_cart, tag, body, tagc, bodyc):
     zc, hx = _lane(lane)
     sl, W = train_couplers(lane, s_cart, tagc, bodyc, tag, body)               # drive end leads away from the cart
-    loco(W, tag, body)
+    loco(W, tag, body, DRIVE_SIDE.get(lane))
     add(f'{tag}_cpl_p', '3022', DBG, W @ T(-LOCO_MID, 0, 0) @ T(-140, LOCO_YB + 8, 0), body)

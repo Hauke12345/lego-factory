@@ -9,9 +9,10 @@ from asm2 import P
 LOCK = {'axle-lock', 'stud', 'plug', 'clip'}
 def robot(cfg):
     P.clear(); M = np.eye(4); worker2.build(M0=M, tag='rob', body='r', P=P, modules={'core', 'trackL', 'trackR'})
-    if cfg == 'builder':
-        for s, k in (('A', 'motor'), ('B', 'sensor')): periph.kit(s, k, M @ periph.M0REF_INV, 'r')
-    else: lowmods.eye_on_unit(M, 'r'); shoulder.module(M, 0.0, body='r', plug_body='r')
+    periph.kit('A', 'motor', M @ periph.M0REF_INV, 'r')
+    if cfg == 'builder': periph.kit('B', 'sensor', M @ periph.M0REF_INV, 'r')
+    else: lowmods.eye_on_unit(M, 'r')
+    shoulder.tool(M, 0.0, 'grip' if cfg == 'builder' else 'hook', body='r')
     return [dict(p) for p in P if p['part'] not in ('3873', '23816a') and not p['part'].startswith('~')]
 def solve(Q, joints, ground):
     D = {q['name']: k for k, q in enumerate(Q)}; rows = []; S = 100.0
@@ -36,7 +37,7 @@ def spin_only(N, names, Q, joints):
         ok = u is not None and np.abs(np.cross(W, u)).max() < 1e-6 and np.abs(np.cross(V, u)).max() < 1e-6
         out[n] = 'spins/slides in place' if ok else 'MOVES'
     return out
-ROD = ('2780', '6558', '3749', '43093', '3704', '32062', '4519', '3705', '3706', '3707', '44294', '32073', '32002', '32556')
+ROD = ('2780', '6558', '3749', '43093', '3704', '32062', '4519', '3705', '3706', '3707', '44294', '32073', '32002', '32556', '99008', '3708')
 if __name__ == '__main__':
     cfg = sys.argv[1]; Q = robot(cfg); r = lcheck.run(Q, verbose=False); hub = next(q['name'] for q in Q if q['part'] == '26910')
     J = r['joints'] + [(a, b, k, D, np.array([1., 0, 0])) for a, b, k, D in []]

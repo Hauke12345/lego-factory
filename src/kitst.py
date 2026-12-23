@@ -21,31 +21,33 @@ HOLE_X = R('y', 90)                                # Technic brick 1xN along z (
 AXV = col3((0, 1, 0), (1, 0, 0), (0, 0, -1))       # axle vertical (local x along y)
 AXX = np.eye(4)                                    # axle along x
 KX = 2720.0; C0 = 1170.0                           # world x of the K lead-in; world z = canonical x + C0
-LANE_N = 60.0
-GRIP = {'motor': (140.0, 100.0), 'sensor': (100.0, 80.0)}      # ram axis over the tray's free studs
+LANE_N = 100.0
+GRIP = {'motor': (160.0, 140.0), 'sensor': (100.0, 80.0)}      # ram axis over the tray's free studs
+FEET = {'motor': [('3005', -30.0, z) for z in (-30.0, 30.0)] + [('3005', 30.0, z) for z in (-30.0, 30.0)], 'sensor': [('3004', 0.0, z) for z in (-30.0, 30.0)]}
 STAGES = {'motor': ['device', 'plate2', 'plate', 'brick'], 'sensor': ['device', 'riser', 'plate2', 'plate', 'brick']}
 H = {'device': 72.0, 'riser': 24.0, 'plate2': 8.0, 'plate': 8.0, 'brick': 24.0}
 YB = {'brick': Y0 + 14, 'plate': Y0 - 10, 'plate2': Y0 - 18, 'riser': Y0 - 26}          # undersides in the finished kit
 Y_NEST = -100.0                                    # parts lie on the deck's tiles (the device one plate higher: its plug hangs low)
 def ynest(stage): return Y_NEST - (8 if stage == 'device' else 0)
-UP = 24.0                                          # ram lift that clears the cable fold when the kit leaves sideways
+UP = 32.0                                          # ram lift that clears the cable fold when the kit leaves sideways
 def ybot(kind, stage): return YB[stage] if stage != 'device' else (Y0 - 26 if kind == 'motor' else Y0 - 50)
 
 # ---------------------------------------------------------------- press
 def tower(a, xg, zg):
+    ty = min(zg - 100.0, 0.0)                          # the towers stay behind the parts lane; the beams reach further out where needed
     """a(name, part, colour, M, body): four beams cantilevered from two brick towers behind the parts lane, bearings, drive hub."""
     dx = xg - 140.0; dz = zg - 100.0
     b = lambda n, p, c, M, body='frame': a(n, p, c, T(dx, 0, dz) @ M, body)
-    for zc in (-60.0, -200.0):
+    for zc in (-60.0 + ty - dz, -200.0 + ty - dz):
         for k in range(20):
             if k % 4 == 3: b(f'tw{zc:.0f}_{k}', '3006', DBG, T(140, -24*(k + 1), zc))                  # 2x10 bricks tie the halves
             else:
                 for x in (80.0, 200.0): b(f'tw{zc:.0f}_{k}_{x:.0f}', '3001', LBG if k % 2 else DBG, T(x, -24*(k + 1), zc))
     for x in (50.0, 110.0, 170.0, 230.0):
-        b(f'bm{x:.0f}', '3703', ORG, T(x, -504, 0) @ HOLE_X); b(f'bmr{x:.0f}', '3701', ORG, T(x, -504, -200) @ HOLE_X)
+        b(f'bm{x:.0f}', '3703', ORG, T(x, -504, 0) @ HOLE_X); rl = 80.0 + dz - ty; b(f'bmr{x:.0f}', {80: '3701', 120: '3894'}[round(rl)], ORG, T(x, -504, -160 - rl/2) @ HOLE_X)
         b(f'bmu{x:.0f}', '3701', ORG, T(x, -528, 120) @ HOLE_X)
     for x in (80.0, 200.0):
-        b(f'brL{x:.0f}', '3709b', YEL, T(x, -480, 100)); b(f'brU{x:.0f}', '3709b', YEL, T(x, -536, 100))
+        b(f'brL{x:.0f}', '3709b', YEL, T(x + (20 if x > 140 else 0), -480, 100)); b(f'brU{x:.0f}', '3709b', YEL, T(x, -536, 100))
     for x in (110.0, 170.0, 230.0):                                                                   # columns: bearings of the middle shaft, hub seat
         for z in ((60.0, -100.0, -220.0) if x < 200 else (60.0,)):
             for k in range(2): b(f'cl{x:.0f}_{z:.0f}_{k}', '3023', DBG, T(x, -512 - 8*k, z) @ PXa)
@@ -55,8 +57,8 @@ def ram(a, xg, zg, r):
     """r: ram travel, 0 = kit at the transfer height, + = down."""
     dx = xg - 140.0; dz = zg - 100.0; q = lambda n, p, c, M: a('rm_' + n, p, c, T(dx, r, dz) @ M, 'qram')
     yt = periph.Y_TRAY
-    for z in (70.0, 130.0):
-        for k in range(2): q(f'ft{z:.0f}_{k}', '3004', RED if k == 0 else DBG, T(140, yt - 24*(k + 1), z))
+    for i, (pt, x, z) in enumerate(FEET['motor' if zg > 100 else 'sensor']):
+        for k in range(2): q(f'ft{i}_{k}', pt, RED if k == 0 else DBG, T(140 + x, yt - 24*(k + 1), 100 + z))
     q('hp', '3031', DBG, T(140, yt - 56, 100)); q('hb', '3738', YEL, T(140, yt - 64, 100))
     for x in (130.0, 170.0): q(f'mb{x:.0f}', '32000', DBG, T(x, yt - 88, 100) @ HOLE_X)
     yh = yt - 78                                                                                      # rack's end holes
@@ -113,7 +115,7 @@ def wagon(side, kind, i, sx, full):
     pads = set()                                        # two studs per part hold it for the ride (the ram's stack pulls with 8 or more)
     for s, off in items:
         X = lambda x: x + sx - cx + off
-        pads |= {(X(x), z) for x, z in {'device': ((150, 90.0), (170, 90.0), (110, 70.0), (210, 70.0)), 'riser': ((130, 70.0), (190, 90.0))}.get(s, ((110, 70.0), (210, 70.0)))}
+        pads |= {(X(x), z) for x, z in {'device': (((150, 130.0), (170, 130.0), (130, 150.0), (190, 150.0)) if kind == 'motor' else ((150, 90.0), (170, 90.0), (110, 70.0), (210, 70.0))), 'riser': ((130, 70.0), (190, 90.0))}.get(s, ((110, 70.0), (210, 70.0)))}
     ups = {(round(x), round(z)) for x, z in pads if (x, z) in cells}
     flat = {(round(x), round(z)) for x, z in cells} - ups
     import chainst
@@ -126,7 +128,7 @@ def wagon(side, kind, i, sx, full):
     dev = i == 0; ups = sorted(ups)
     for (x, z) in ups:
         a(f'u{x}_{z}', '3024', RED, T(x, -100, z))
-        if dev: a(f'v{x}_{z}', '3024' if z == 90 else '3070b', RED, T(x, -108, z))         # device: one plate up, two of the four pads smooth
+        if dev: a(f'v{x}_{z}', '3024' if z == (130 if kind == 'motor' else 90) else '3070b', RED, T(x, -108, z))         # device: one plate up, two of the four pads smooth
     if side == 'B': mirror(n0)
     for s, off in items:
         if s in full: pieces(side, kind, [s], dy=ynest(s) - ybot(kind, s), dx=sx - cx + off, body=f'qpart{side}_{s}', tag=f'{tag}{s}_')
@@ -142,13 +144,15 @@ def mirror(n0):
         p['M'] = MIR @ p['M'] @ MIR
         if 'kq_' in p['name'] and _flip(p['part']): p['M'] = p['M'] @ R('y', 180)
 
-# ---------------------------------------------------------------- sequence (w: seconds after the empty kit wagon is back at its stop)
+# ---------------------------------------------------------------- sequence (w: seconds after the empty kit wagon is back)
 def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
-T_FORK, T_REL, T_BACK = (0.3, 1.6), (1.6, 2.4), (2.4, 3.6)                # fork in, ram up, fork (with the kit) back
-T0 = 3.8; T_COME = 2.4; T_DIP, T_LIFT, T_STEP = 0.9, 0.9, 1.1
-T_ON = (3.6, 6.2); GO_ON = 900.0                                            # the loaded kit wagon makes room for the ram and waits further on
-T_GIVE = 4.7                                                               # the robot has taken the kit this long before the wagon is back here
-REST = 640.0                                                               # the empty train backs off this far to be restocked
+# the kit wagon arrives past the press and waits ahead: its plug shoe could not pass a hanging motor kit. When the kit hangs ready it backs in.
+T_BACKIN = (17.3, 19.3)
+T_FORK, T_REL, T_BACK = (19.3, 20.6), (20.6, 21.4), (21.4, 22.6)           # fork in, ram up, fork (with the kit) back
+T0 = 0.2; T_COME = 2.4; T_DIP, T_LIFT, T_STEP = 0.9, 0.9, 1.1
+T_ON = (22.6, 25.0); GO_ON = 900.0                                          # and ahead again, waiting for the next robot
+T_GIVE = 7.8                                                               # the robot has taken the kit this long before the wagon is back here
+REST = 820.0                                                               # the empty train backs off this far to be restocked
 def r_on(kind, stage):
     """ram travel at which the stack touches the part `stage` lying in its nest: its underside meets the part's top."""
     if stage == 'device': return ynest(stage) - ybot(kind, 'device')
@@ -168,20 +172,17 @@ def schedule(kind):
     ev.append((t, t + 3.5, 'train', stop_x(kind, S[-1]), far)); ev.append((t + 3.5, t + 3.5, 'reload', None, None))
     return ev
 def state(kind, w, tot=41.0):
-    w = w % tot; ev = schedule(kind); far = ev[0][3]
-    st = dict(kind=kind, train=far, r=0.0, held=list(STAGES[kind]), nests=set(STAGES[kind]), e=float(periph.TRK), on_wagon=False, theta=TH_REST)
-    if w < T_FORK[1]: g = _ez((w - T_FORK[0])/(T_FORK[1] - T_FORK[0])); st['theta'] = TH_REST*(1 - g)
-    elif w < T_REL[1]: g = _ez((w - T_REL[0])/(T_REL[1] - T_REL[0])); st.update(theta=0.0, r=-UP*g, held=[], on_wagon=True)
-    else: st.update(theta=TH_REST*_ez((w - T_BACK[0])/(T_BACK[1] - T_BACK[0])), r=-UP, held=[], on_wagon=True)
-    st['e'] = fork_e(st['theta']); st['ahead'] = GO_ON*_ez((w - T_ON[0])/(T_ON[1] - T_ON[0]))
+    w = w % tot; ev = schedule(kind); far = ev[0][3]; ramp = lambda ab: _ez((w - ab[0])/(ab[1] - ab[0]))
+    st = dict(kind=kind, train=far, r=-UP, held=[], nests=set(STAGES[kind]), theta=TH_REST)
+    for t0, t1, what, a, b in ev:
+        if w < t0: break
+        if what == 'take': st['held'] = st['held'] + [a]; st['nests'] = st['nests'] - {a}
+        elif what == 'reload': st['nests'] = set(STAGES[kind])
+        else: st['train' if what == 'train' else 'r'] = a + (b - a)*_ez((w - t0)/(t1 - t0)) if t1 > t0 else b
+    st['theta'] = TH_REST*(1 - ramp(T_FORK)) if w < T_REL[1] else TH_REST*ramp(T_BACK)
+    if w >= T_REL[0]: st.update(held=[], r=-UP*ramp(T_REL))
     st['on_wagon'] = T_REL[0] <= w < tot - T_GIVE
-    if w >= T0:
-        for t0, t1, what, a, b in ev:
-            if w < t0: break
-            if what == 'take': st['held'] = st['held'] + [a]; st['nests'] = st['nests'] - {a}
-            elif what == 'reload': st['nests'] = set(STAGES[kind])
-            else:
-                v = a + (b - a)*_ez((w - t0)/(t1 - t0)) if t1 > t0 else b; st['train' if what == 'train' else 'r'] = v
+    st['e'] = fork_e(st['theta']); st['ahead'] = GO_ON*(1 - ramp(T_BACKIN) + ramp(T_ON))
     return st
 ZMQ = 600.0; TH_REST = None
 def fork_e(theta): return float(np.clip(asm2.face_z(theta, ZMQ, periph.RCK) - 10.0 - 400.0, 0, periph.TRK))
@@ -212,12 +213,13 @@ def build_canon(side, st):
 
 # ---------------------------------------------------------------- the station in the line
 from rails import SEG
-rails.LANE_XJ.update(KA=KX - rails.RC, KB=KX - rails.RC); rails.LEAD.update(KA=3, KB=3)       # half a stud grid step: lead-in at x 2720
+rails.DRIVE_SIDE.update(NA=-1, NB=1)
+rails.LANE_XJ.update(KA=KX - rails.RC, KB=KX - rails.RC); rails.LEAD.update(KA=1, KB=1); rails.LOOP.update(KA=2, KB=2)     # lead-in at x 2720 (stud grid); oval: the empty kit wagon runs on ahead of the robot, whose motor would not pass its plug shoe
 ZN0, LN = 3560.0, 10*SEG                                                                    # parts lane: start |z|, length
 for side, sg in (('A', 1), ('B', -1)):
     rails.STRAIGHT['N' + side] = ((KX + 260.0 - LANE_N, sg*ZN0), (0.0, -sg), LN); rails.LANE_DEF['N' + side] = (sg*LANE_N, -1.0)
     for L in ('N' + side, 'K' + side): rails._PATHS.pop(L, None)
-S_STOP = 3*SEG + 260.0 + rails.RC - (80.0 + C0)                                             # kit wagon at the press (path parameter)
+S_STOP = SEG + 260.0 + rails.RC - (80.0 + C0)                                             # kit wagon at the press (path parameter)
 S_WAITK = S_STOP + GO_ON                                                                    # loaded, waiting for the next robot
 def s_N(x): return ZN0 - C0 - x
 def lanes(taken):

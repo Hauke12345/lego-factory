@@ -36,7 +36,8 @@ def _cylF(o, d, secs, gender='F', sid='x'):
 # PF/PU train motor: hollow wheel axles (x = +-40 ends, y 42, z +-60) take the wheels' Technic axles
 EXTRA['87574'] = [_cylF((sx*40, 42, z), (-sx, 0, 0), [('R', 6, 20)], sid='motAxleTube') for sx in (-1, 1) for z in (-60, 60)]
 
-def world_tris(p):
+def world_tris(p): return _cached('w', p, _world_tris)
+def _world_tris(p):
     d = ldr.part(p['part']); V = d['tris'].astype(np.float64)
     if len(V) == 0: return V
     n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]); ln = np.linalg.norm(n, axis=1, keepdims=True)
@@ -60,7 +61,15 @@ def _anti(d):
             out.append(dict(kind='cyl', id='antiSynth', gender='F', secs=[('S', 6, 4)], center=False, slide=False, scale='', M=M, src='synth'))
     return out
 
-def cylinders(p):
+_PC = {}                                                  # results per placed part (same part, same matrix): most of a scene stands still between time points
+def _cached(kind, p, f):
+    k = (kind, p['part'], np.round(p['M'], 5).tobytes())
+    if k not in _PC:
+        if len(_PC) > 30000: _PC.clear()
+        _PC[k] = f(p)
+    return _PC[k]
+def cylinders(p): return _cached('c', p, _cylinders)
+def _cylinders(p):
     d = ldr.part(p['part']); out = []
     snaps = d['snaps'] + EXTRA.get(p['part'], []) + _anti(d)
     for s in snaps:
@@ -225,11 +234,11 @@ def run(P, verbose=True):
     bvh = {}
     def tree_of(i):
         if i not in bvh:
-            w = W[i].reshape(-1, 3); bvh[i] = BVHTree.FromPolygons(w.tolist(), np.arange(len(w)).reshape(-1, 3).tolist(), all_triangles=True)
+            bvh[i] = _cached('t', P[i], lambda p, w=W[i].reshape(-1, 3): BVHTree.FromPolygons(w.tolist(), np.arange(len(w)).reshape(-1, 3).tolist(), all_triangles=True))
         return bvh[i]
-    for a, b in itertools.combinations(range(len(P)), 2):
-        if box[a] is None or box[b] is None: continue
-        if np.any(box[a][1] < box[b][0]) or np.any(box[b][1] < box[a][0]): continue
+    lo_ = np.array([b[0] if b is not None else [1e9]*3 for b in box]); hi_ = np.array([b[1] if b is not None else [-1e9]*3 for b in box])
+    pairs = ((a, b) for a in range(len(P)) for b in a + 1 + np.flatnonzero(np.all((hi_[a + 1:] >= lo_[a]) & (lo_[a + 1:] <= hi_[a]), axis=1)))
+    for a, b in pairs:                                       # overlapping boxes only
         hits = tree_of(a).overlap(tree_of(b))
         if hits and (min(a, b), max(a, b)) not in axes:
             # a pin or axle part-way into a hole (insertion in progress): coaxial male/female cylinders, not yet seated

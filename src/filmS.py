@@ -10,8 +10,12 @@ def ease(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
 def K(x, y, z): return (2980.0 - z, y, x + kitst.C0)          # kit press, side A: canonical -> plan
 def C(x, y, z): return (-1710.0 + z, y, 5292.0 - x)           # chain station, side A
 # shot: (t0, t1, seconds on screen, camera from, camera to, target from, target to, lens, cull radius)
+RXs = -3201.5
 SHOTS = {
- 'press':    (15.6, 29.6, 11.5, K(640, -760, 760), K(560, -620, 700), K(110, -230, 60), K(110, -270, 70), 40, 1500),
+ 'toolb':    (35.0, 41.0, 6.5, (RXs - 700, -960, 1040), (RXs - 860, -860, 800), (RXs - 30, -400, 90), (RXs - 80, -380, 60), 40, 1300),
+ 'toolt':    (35.0, 41.0, 6.5, (RXs - 1000, -760, 420), (RXs - 900, -640, -420), (RXs - 40, -400, 90), (RXs - 60, -360, 60), 40, 1300),
+ 'duo':      (0.0, 8.0, 7.0, (-1050, -760, 1250), (300, -640, 1560), (0, -250, 0), (10, -240, 0), 40, 1500),
+ 'press':    (18.7, 32.2, 9.0, K(700, -760, 760), K(620, -640, 700), K(130, -230, 90), K(130, -270, 100), 40, 1500),
  'transfer': (11.75, 16.9, 5.0, K(560, -620, 700), K(520, -640, 800), K(110, -270, 70), K(60, -270, 130), 40, 1500),
  'closing':  (7.55, 10.0, 6.0, C(-20, -540, -100), C(-60, -520, -170), C(-225, -170, -115), C(-225, -170, -115), 46, 1500),
  'handover': (11.7, 16.7, 5.0, C(-660, -640, 260), C(-600, -740, 280), C(-150, -240, 20), C(-150, -210, 60), 42, 1500),
@@ -40,11 +44,30 @@ def rename(shot, n):
         s = 'brick' if m == 'brick' or m.startswith('pin') else m if m in ('plate', 'plate2', 'riser') else 'device'
         return f'Akq_{s}_k_{m}'
     if shot == 'transfer' and n.startswith('kitA_'): return 'KIT_' + n[5:]
+    if n.startswith('ut_') : return n
     return n
 T34 = (7.62, 8.37)                                 # link 34 is next in the queue / is in
+CFG = {'toolt': 'tug'}
+def duo(t):
+    """both finished robots side by side on baseplates, trying their arms"""
+    import asm2, worker2, periph, lowmods, shoulder, tools
+    P = asm2.P; P.clear(); w = lambda a, b: ease((t - a)/(b - a))
+    for x in (-320, 320):
+        for z in (-320, 320): asm2.add(f'bp{x}_{z}', '3811', 71, asm2.T(x, 0, z))
+    h = shoulder.lowest(shoulder.D_STOP)
+    for k, (cfg, x) in enumerate((('builder', -230), ('tug', 250))):
+        n0 = len(P); M = asm2.T(x, -4 - h, -60) @ asm2.R('y', 180 + (18 if k == 0 else -8)); a1 = tools.FWD[tools.KIND[cfg]]
+        ang = a1*w(.8 + k, 2.6 + k) - 60*w(4 + k, 5 + k) + 60*w(5.4 + k, 6.4 + k)
+        worker2.build(M0=M, tag='rob', body='r', P=P, modules={'core', 'trackL', 'trackR'}, track_phase=shoulder.D_STOP)
+        periph.kit('A', 'motor', M @ periph.M0REF_INV, 'r')
+        if cfg == 'builder': periph.kit('B', 'sensor', M @ periph.M0REF_INV, 'r')
+        else: lowmods.eye_on_unit(M, 'r')
+        shoulder.tool(M, 0.0, tools.KIND[cfg], body='r', a=ang)
+        for p in P[n0:]: p['name'] = f'{cfg}_{p["name"]}'
+    return P
 def parts(shot, f):
     ctr = np.array(SHOTS[shot][5]); R = SHOTS[shot][8]; out = {}
-    for p in line3.build(line3.cycle(tnow(shot, f)/41, 'builder')):
+    for p in (duo(tnow(shot, f)) if shot == 'duo' else line3.build(line3.cycle(tnow(shot, f)/41, CFG.get(shot, 'builder')))):
         d = p['M'][:3, 3] - ctr
         if np.hypot(d[0], d[2]) >= R: continue
         n, col = rename(shot, p['name']), p['col']

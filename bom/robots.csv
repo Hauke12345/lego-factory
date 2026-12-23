@@ -1,24 +1,28 @@
 robot,level,kind,item,part,qty,total_per_robot,joint_or_stability,made
 Builder,0,Robot,Builder robot,,1,1,,
 Builder,1,Part,Move Hub (88006),26910,1,1,Core; batteries and program go in first,
-Builder,1,Module,Track unit,,2,2,Only on its carrier: idler axles can slide out,On the line today
-Builder,2,Module,Track frame,,1,2,"Yes, but the 9L beam can turn on its pin",On the line today
+Builder,1,Module,Track unit,,2,2,Yes; the chain keeps the idler sprockets in line,On the line today
+Builder,2,Module,Track frame,,1,2,Yes: the brace stops the foot beam from turning,On the line today
 Builder,3,Part,Beam 13L,41239,1,2,Upright beam,
-Builder,3,Part,Beam 9L,40490,1,2,"Foot beam, on one pin",
+Builder,3,Part,Beam 9L,40490,1,2,Foot beam,
 Builder,3,Part,Friction pin,2780,2,4,"One to the hub, one between the beams",
+Builder,3,Module,Brace,,1,2,Yes,Arrives ready-made; no station yet
+Builder,4,Part,Bent beam 2x4,32140,1,2,L-beam outside the foot beam,
+Builder,4,Part,Friction pin,2780,2,4,Into the foot beam,
+Builder,4,Part,Long friction pin 3L,6558,1,2,Through to the upright beam,
 Builder,2,Part,Axle 6L,3706,1,2,"Through the frame, into the hub output",
 Builder,2,Part,Axle 4L,3705,2,4,"Through the foot beam, turn freely",
 Builder,2,Module,Drive set,,1,2,"No, needs a carrier",On the line today
 Builder,3,Part,Gear 24T (sprocket),3648b,3,6,Set on the chain-station table,
 Builder,3,Part,Tread link,3873,34,68,Snapped on one by one,
 Builder,1,Module,Motor kit,,1,1,Yes,Kit press (cable and pins arrive fitted)
-Builder,2,Module,Shoulder base,,1,1,Yes,Arrives ready-made; no station yet
+Builder,2,Module,Motor base,,1,1,Yes,Kit press (cable and pins arrive fitted)
 Builder,3,Module,Shoulder brick,,1,1,Yes,Arrives ready-made; no station yet
 Builder,4,Part,Technic brick 1x8,3702,1,1,Base part,
 Builder,4,Part,Friction pin,2780,3,3,Pressed sideways into the brick; free ends go into the hub,
 Builder,3,Part,Plate 1x8,3460,1,1,"Studs, on the brick",
-Builder,3,Part,Plate 2x8,3034,1,1,"Studs, on the 1x8 plate",
-Builder,2,Part,Boost motor with cable (88008),26913,1,1,"Studs, on the shoulder base",
+Builder,3,Part,Plate 4x8,3035,1,1,"Studs, on the 1x8 plate",
+Builder,2,Part,Boost motor with cable (88008),26913,1,1,"Studs, on the base; output outwards",
 Builder,2,Part,Plate 4x8,3035,1,1,"Cable tray, studs on the motor",
 Builder,2,Module,Cable clamp,,2,2,Yes,Arrives ready-made; no station yet
 Builder,3,Part,Brick 1x2,3004,2,4,"Two feet, one at each end",
@@ -36,41 +40,55 @@ Builder,2,Part,Plate 4x8,3035,1,1,"Cable tray, studs on the sensor",
 Builder,2,Module,Cable clamp,,2,2,Yes,Arrives ready-made; no station yet
 Builder,3,Part,Brick 1x2,3004,2,4,"Two feet, one at each end",
 Builder,3,Part,Plate 2x4,3020,1,2,"Studs, across both feet",
+Builder,1,Module,Gripper tool,,1,1,Yes,Arrives ready-made; no station yet
+Builder,2,Part,Double-bent beam 1x11.5,32009,1,1,"Base part, cross holes at both ends",
+Builder,2,Part,"Axle 4L, round middle",99008,1,1,"4L axle with round middle: into the motor, through the beam",
+Builder,2,Part,Axle 12L,3708,1,1,Cross axle to the robot's centre line,
+Builder,2,Part,"Technic brick 1x2, cross hole",32064b,1,1,On the cross axle,
+Builder,2,Part,Plate 2x4,3020,1,1,"Studs, under the brick; clutches onto bricks",
 Tug,0,Robot,Tug robot,,1,1,,
 Tug,1,Part,Move Hub (88006),26910,1,1,Core; batteries and program go in first,
-Tug,1,Module,Track unit,,2,2,Only on its carrier: idler axles can slide out,On the line today
-Tug,2,Module,Track frame,,1,2,"Yes, but the 9L beam can turn on its pin",On the line today
+Tug,1,Module,Track unit,,2,2,Yes; the chain keeps the idler sprockets in line,On the line today
+Tug,2,Module,Track frame,,1,2,Yes: the brace stops the foot beam from turning,On the line today
 Tug,3,Part,Beam 13L,41239,1,2,Upright beam,
-Tug,3,Part,Beam 9L,40490,1,2,"Foot beam, on one pin",
+Tug,3,Part,Beam 9L,40490,1,2,Foot beam,
 Tug,3,Part,Friction pin,2780,2,4,"One to the hub, one between the beams",
+Tug,3,Module,Brace,,1,2,Yes,Arrives ready-made; no station yet
+Tug,4,Part,Bent beam 2x4,32140,1,2,L-beam outside the foot beam,
+Tug,4,Part,Friction pin,2780,2,4,Into the foot beam,
+Tug,4,Part,Long friction pin 3L,6558,1,2,Through to the upright beam,
 Tug,2,Part,Axle 6L,3706,1,2,"Through the frame, into the hub output",
 Tug,2,Part,Axle 4L,3705,2,4,"Through the foot beam, turn freely",
 Tug,2,Module,Drive set,,1,2,"No, needs a carrier",On the line today
 Tug,3,Part,Gear 24T (sprocket),3648b,3,6,Set on the chain-station table,
 Tug,3,Part,Tread link,3873,34,68,Snapped on one by one,
-Tug,1,Module,Floor-sensor module,,1,1,"No, turns on a frictionless pin",Arrives ready-made; no station yet
-Tug,2,Module,Sensor bracket,,1,1,"No, turns on a frictionless pin",Arrives ready-made; no station yet
+Tug,1,Module,Motor kit,,1,1,Yes,Kit press (cable and pins arrive fitted)
+Tug,2,Module,Motor base,,1,1,Yes,Kit press (cable and pins arrive fitted)
+Tug,3,Module,Shoulder brick,,1,1,Yes,Arrives ready-made; no station yet
+Tug,4,Part,Technic brick 1x8,3702,1,1,Base part,
+Tug,4,Part,Friction pin,2780,3,3,Pressed sideways into the brick; free ends go into the hub,
+Tug,3,Part,Plate 1x8,3460,1,1,"Studs, on the brick",
+Tug,3,Part,Plate 4x8,3035,1,1,"Studs, on the 1x8 plate",
+Tug,2,Part,Boost motor with cable (88008),26913,1,1,"Studs, on the base; output outwards",
+Tug,2,Part,Plate 4x8,3035,1,1,"Cable tray, studs on the motor",
+Tug,2,Module,Cable clamp,,2,2,Yes,Arrives ready-made; no station yet
+Tug,3,Part,Brick 1x2,3004,2,4,"Two feet, one at each end",
+Tug,3,Part,Plate 2x4,3020,1,2,"Studs, across both feet",
+Tug,1,Module,Floor-sensor module,,1,1,Yes,Arrives ready-made; no station yet
+Tug,2,Module,Sensor bracket,,1,1,Yes: 2L axle in two cross holes,Arrives ready-made; no station yet
 Tug,3,Part,Bent beam 2x4,32140,1,1,Base part,
-Tug,3,Part,Friction pin,2780,2,2,Free ends go into the track frame,
-Tug,3,Part,Axle pin (no friction),3749,1,1,"Axle end in the beam, pin end in the brick",
-Tug,3,Part,Technic brick 1x2,3700,1,1,On the axle pin,
+Tug,3,Part,Friction pin,2780,1,1,Free end goes into the track frame; the frame brace's long pin takes the second hole,
+Tug,3,Part,Axle 2L,32062,1,1,Cross holes in beam and brick,
+Tug,3,Part,"Technic brick 1x2, cross hole",32064b,1,1,On the axle,
 Tug,3,Part,Plate 2x4,3020,1,1,"Studs, on the brick",
 Tug,2,Part,Color/distance sensor with cable (88007),26912,1,1,"Studs, on the bracket plate",
 Tug,2,Module,Cable post,,1,1,Yes,Arrives ready-made; no station yet
 Tug,3,Part,Brick 1x8,3008,1,1,Base part,
 Tug,3,Part,Plate 1x8,3460,3,3,"Studs, stacked on the brick",
 Tug,2,Part,Plate 2x4,3020,2,2,"Studs, on the post; close over the cable",
-Tug,1,Module,Hook module,,1,1,Sags: motor held by a four-pin parallelogram,Arrives ready-made; no station yet
-Tug,2,Module,Shoulder brick,,1,1,Yes,Arrives ready-made; no station yet
-Tug,3,Part,Technic brick 1x8,3702,1,1,Base part,
-Tug,3,Part,Friction pin,2780,3,3,Pressed sideways into the brick; free ends go into the hub,
-Tug,2,Module,Side link,,2,2,Yes,Arrives ready-made; no station yet
-Tug,3,Part,Beam 7L,32524,1,2,Base part,
-Tug,3,Part,Friction pin,2780,2,4,"One to the shoulder brick, one to the motor",
-Tug,2,Part,Boost motor with cable (88008),26913,1,1,Pushed onto the two side links,
-Tug,2,Module,Hook arm,,1,1,"No, both axles spin in round holes",Arrives ready-made; no station yet
-Tug,3,Part,Beam 15L,32278,1,1,Base part,
-Tug,3,Part,Axle 4L,3705,1,1,Motor axle,
-Tug,3,Part,Axle 7L,44294,1,1,Cross axle at the far end,
-Tug,3,Part,Cross block 1x2,6536,1,1,On the cross axle,
-Tug,3,Part,Long friction pin 3L,6558,1,1,"Hook peg, in the cross block",
+Tug,1,Module,Hook tool,,1,1,Yes,Arrives ready-made; no station yet
+Tug,2,Part,Double-bent beam 1x11.5,32009,1,1,"Base part, cross holes at both ends",
+Tug,2,Part,"Axle 4L, round middle",99008,1,1,"4L axle with round middle: into the motor, through the beam",
+Tug,2,Part,Axle 12L,3708,1,1,Cross axle to the robot's centre line,
+Tug,2,Part,Cross block 1x2,6536,1,1,On the cross axle,
+Tug,2,Part,Long friction pin 3L,6558,1,1,"Hook peg, in the cross block",

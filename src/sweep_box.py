@@ -7,4 +7,6 @@ for t in map(float, sys.argv[6:]):
     Q = [p for p in P if x0 < p['M'][0, 3] < x1 and z0 < p['M'][2, 3] < z1 and p['part'] not in ('53401', '53400')]
     r = lcheck.run(Q, verbose=False)
     print(f"{cfg} t {t}: n {len(Q)} CLASH {len(r['clashes'])} BAD {len(r['bad_fits'])} ({time.time() - t0:.0f} s)", flush=True)
+    un = [u for u in r['unconnected'] if not any(k in u for k in ('frame falls', 'ug (238', '53', 'link', 'swag', 'splung', 'spart', 'part'))]
+    for m in un[:6]: print('    U', m[:120])
     for m in r['clashes'][:10] + r['bad_fits'][:6]: print('   ', str(m)[:160], flush=True)

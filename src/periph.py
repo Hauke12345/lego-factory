@@ -68,12 +68,32 @@ def cable_part(kind, s, q):
 import cable as _cab
 # cable tray: a 4x8 plate clamped on the device's top studs reaches back towards the port; the run lies on its studs and two
 # clamps (1x2 brick walls either side of the cable, a 2x4 plate across) hold the run and the S-fold down
-TRAY = {'motor': dict(x=140, z=100, run=80), 'sensor': dict(x=120, z=80, run=60)}
+# (motor: output outwards, cable exit towards the hub, 40 LDU of room for the cable between them; tools go on the output from the side)
+TRAY = {'motor': dict(x=120, z=140, run=60), 'sensor': dict(x=120, z=80, run=60)}
+MZ = 160.0                                      # kit motor's centre |z| (100 .. 220, output face at 220)
 Y_TRAY = -356                                   # plate top (bottom on the device's top surface at -348)
+def _finish(name, build, xu, s):
+    r, Lf = _cab.solve_fold(build, 0.0, 300.0); tris = r.mesh()
+    if s < 0: tris = tris*np.array([1, 1, -1]); tris = tris[:, ::-1]
+    _cab._SYN[name] = dict(tris=tris, cols=np.full(len(tris), 0), snaps=[], title='~cable')
+    CABLE_LEN[name] = (round(r.L, 1), round(Lf, 1)); FOLD[name] = (xu - Lf, xu)
+    return name
 def kit_cable(kind, s):
     name = f'~kitcab_{kind}_{"A" if s > 0 else "B"}'
     if name in _cab._SYN: return name
     ytop = Y_TRAY - 4 - 1.5                                                # lies on the tray's studs
+    if kind == 'motor':
+        zr, xt, ye = 140.0, 134.0, Y0 - 98 + 7
+        def build(Lf):
+            r = _cab.Route((-20, PORT_Y, 54), (0, 0, 1), (1, 0, 0))
+            r.to((-20, PORT_Y, zr - 10)).B((1, 0, 0), 90, 10).S(20, 90).to((-20, ytop + 10, zr)).B((0, 0, 1), 90, 10)      # as below: up, flat onto the tray
+            r.to((xt, ytop, zr))
+            if Lf > 0: r.fold_pair((0, -1, 0), Lf)
+            r.S(16, 90).B((0, 1, 0), 90, 10)                             # on edge, turn towards the hub at the exit's x
+            r.S(16, 90).to((160, r.p[1], 84)).B((1, 0, 0), 90, 10)       # flat again, over the tray's edge and down
+            r.to((160, ye - 10, 74)).B((1, 0, 0), 90, 10).to((160, ye, 104))
+            return r
+        return _finish(name, build, xt, s)
     zr, xu, ex, ey = (100, 228, 216, Y0 - 98 + 7) if kind == 'motor' else (80, 208, 196, Y0 - 98 + 8)
     def build(Lf):
         r = _cab.Route((-20, PORT_Y, 54), (0, 0, 1), (1, 0, 0))          # starts inside the plug's cable stub
@@ -108,11 +128,12 @@ def kit(side, kind, G, body, delta=0.0, q=0.0, plug_body=None, pre='kit'):
     a('brick', '3702', BLU, T(160, Y0 - 10, 70*s))
     for x in (100, 120, 140): a(f'pin{x}', '2780', BLK, T(x, Y0, 60*s) @ R('y', 90))
     a('plate', '3460', LBG, T(160, Y0 - 18, 70*s))            # spacer, so the wide plate clears the fork crossbar's studs
-    a('plate2', '3034', YEL, T(160, Y0 - 26, 80*s))           # 2x8: its outer stud row carries the motor's centre row
+    if kind == 'motor': a('plate2', '3035', YEL, T(160, Y0 - 26, 100*s))      # 4x8: its two outer stud rows carry the motor
+    else: a('plate2', '3034', YEL, T(160, Y0 - 26, 80*s))
     if kind == 'sensor':
         a('riser', '3001', ORG, T(160, Y0 - 50, 80*s))                 # sensor raised one brick: its top is level with the motor's
         a('sensor', '26912', WHT, T(160, Y0 - 98, 80*s) @ R('y', 90))
-    else: a('motor', '26913', WHT, T(160, Y0 - 98, 100*s) @ R('y', 90))
+    else: a('motor', '26913', WHT, T(160, Y0 - 98, MZ*s) @ R('y', 180 if s > 0 else 0))
     cable_clamps(kind, s, a)
     a('plug', '23816a', LBG, T(-20, PORT_Y, (40 + delta)*s) @ (R('y', 180) if s > 0 else np.eye(4)), plug_body or body)
     P.append(dict(name=f'{pre}{side}_cable', part=kit_cable(kind, s), col=BLK, M=G @ np.eye(4), body=body,

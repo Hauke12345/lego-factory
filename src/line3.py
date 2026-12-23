@@ -8,12 +8,12 @@
 The per-robot config only changes which wagons the side trains bring. Main flow -x.
 """
 import numpy as np
-import asm2, worker2, lcheck, line1, line2, periph, rails, lowmods, shoulder, mods, tline, kitst
+import asm2, worker2, lcheck, line1, line2, periph, rails, lowmods, shoulder, mods, tline, kitst, tools
 from asm2 import T, R, add, P, LBG
 from line1 import PXE, X2, flapM, arm_angle, fpallet, standup_station
 
-CFG = {'builder': dict(kcfg={'A': 'motor', 'B': 'sensor'}, eye=False, shoulder=False),
-       'tug':     dict(kcfg={}, eye=True, shoulder=True)}
+CFG = {'builder': dict(kcfg={'A': 'motor', 'B': 'sensor'}, eye=False, tool='grip'),
+       'tug':     dict(kcfg={'A': 'motor'}, eye=True, tool='hook')}
 PXK, RUNK, RUN = line2.PXK, line2.RUNK, line2.RUN
 BASE_TAKEN = line2.BASE_TAKEN
 TH0 = line2.TH0
@@ -31,7 +31,7 @@ def robot_M(st):
         if q['part'] != '3873': continue
         for w in (q['M'] @ C).T:
             if abs(abs(w[2]) - 130) <= 20: lift = max(lift, 120 - (-w[1]))
-    return T(0, -lift*min(1.0, d/12.0), 0) @ Mr
+    return T(0, -lift*np.clip((d - 14.0)/12.0, 0, 1), 0) @ Mr
 
 def build(st=None):
     st = dict(STATE, **(st or {})); P.clear(); px = st['px']; rails.TAKEN.clear()
@@ -48,7 +48,7 @@ def build(st=None):
             for sd in ('A', 'B'): tline.build_side(sd, st['tl'])
             if st.get('ks'):
                 cells |= kitst.lanes(rails.TAKEN)
-                for sd in ('A', 'B'): kitst.station(sd, st['ks'][sd])
+                for sd in st['ks']: kitst.station(sd, st['ks'][sd])
             for p in P[n0:]:                                            # baseplates under the station pushers
                 if (p['body'] == 'frame' and p['name'].startswith('ps')) or p['name'][1:].startswith(('cs_', 'kq_tw')):
                     x, z = p['M'][0, 3], p['M'][2, 3]
@@ -57,14 +57,14 @@ def build(st=None):
     if st['s2']:
         asm2.lane('N', 0, st['belt_m'], X2); standup_station(arm_angle(st['a']))
         shoulder.layout(base_taken=BASE_TAKEN | cells if st['s1'] else BASE_TAKEN)
-        shoulder.station(dict(st, mod_on_wagon=cfg['shoulder'] and st['umod'] == 'wagon', robot_M_station=shoulder.robot_M(shoulder.RX, shoulder.D_STOP)))
+        shoulder.station(dict(st, tool_on_wagon=st['umod'] == 'wagon', tool=cfg['tool'], robot_M_station=shoulder.robot_M(shoulder.RX, shoulder.D_STOP)))
     fpallet(px, st['a'])
     Mr = robot_M(st)
     worker2.build(M0=Mr, tag='rob', body='robot', P=P, modules={'core'})
     if st['kdone']:
         for side, kind in st['kcfg'].items():
             if kind: periph.kit(side, kind, Mr @ periph.M0REF_INV, 'robot')
-    if cfg['shoulder'] and st['umod'] == 'robot': shoulder.module(Mr, 0.0, hook=st['hook'], body='robot', plug_body='robot')
+    if st['umod'] == 'robot': shoulder.tool(Mr, 0.0, cfg['tool'], body='robot', a=st.get('ta', 0.0))
     for side, mod, s in (('A', 'trackL', 1), ('B', 'trackR', -1)):
         eye = cfg['eye'] and side == 'B'
         if st['seated']:
@@ -110,7 +110,7 @@ def ride_over_belt_ends(st):
 D_STOP = shoulder.D_STOP; DRV0 = line2.DRV
 PHASES = line2.PHASES[:-2] + [('drive', 4.0), ('lower', 1.5), ('ufeed', 5.0), ('upush', 1.5), ('uretract', 1.0), ('uleave', 2.0)]
 U_WAIT = 520.0                                        # module wagon waits up on the curve, well clear of the robots driving past
-T_KBACK = 11.7                                        # 'travel1' ends: the empty kit wagon stands at the kit press
+T_KBACK = 14.8                                        # the empty kit wagon, leaving with the robot at 8.2, has run round its oval to the kit press
 def cycle(t, cfg='tug'):
     tot = sum(d for _, d in PHASES); u = (t % 1.0)*tot
     for name, dur in PHASES:
@@ -135,15 +135,15 @@ def cycle(t, cfg='tug'):
     st['tcart'] = {sd: tline.track_cart(ta, line2.s_station(sd), RUN) for sd in 'AB'}
     if CFG[cfg]['kcfg']:                                            # kit wagons: port station -> kit press -> waiting place on the curve
         w = ta - T_KBACK; ks = {sd: kitst.state(k, w) for sd, k in CFG[cfg]['kcfg'].items()}; st['ks'] = ks
-        for sd in 'AB':
+        for sd in ks:
             port = line2.s_station('K' + sd)
             s = kitst.S_STOP + ks[sd]['ahead']
             if name == 'karrive': s = kitst.S_WAITK
             elif name == 'kfeed': s = kitst.S_WAITK + (port - kitst.S_WAITK)*g
             elif name in ('kpush', 'kretract'): s = port
-            elif name == 'travel1': s = port + (kitst.S_STOP - port)*g
+            elif 8.2 < ta < T_KBACK: s = port + (kitst.S_WAITK + rails.path('K' + sd).L - port)*ease((ta - 8.2)/(T_KBACK - 8.2))
             st['kcart'][sd] = s
-    if CFG[cfg]['shoulder']:
+    if True:                                                        # every robot gets its tool
         S0 = shoulder.s_station()
         if name == 'ufeed': st['ucart'] = U_WAIT + (S0 - U_WAIT)*g
         if idx > names.index('ufeed'): st['ucart'] = S0
@@ -151,7 +151,7 @@ def cycle(t, cfg='tug'):
             th = np.pi*(1 - g); st.update(utheta=th, ue=shoulder.e_of(th))
         if name == 'uretract':
             th = -np.pi*g; st.update(utheta=th, ue=shoulder.e_of(th), umod='robot')
-        if name == 'uleave': st.update(ucart=S0 + RUN*g, ue=shoulder.TR, umod='robot')
+        if name == 'uleave': st.update(ucart=S0 + RUN*g, ue=shoulder.TR, umod='robot', ta=tools.FWD[CFG[cfg]['tool']]*g)      # the robot tries its new arm
     return st
 
 if __name__ == '__main__':
