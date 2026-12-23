@@ -9,7 +9,7 @@ sys.path.insert(0, '/home/claude/scripts')
 import chainst as cs
 
 L = 0.0004
-MODE, OUT = sys.argv[1], sys.argv[2]
+MODE, OUT = sys.argv[1], sys.argv[2]              # sync | single | two (idm + drv driven, idp free) | twob (idm + idp)
 MU = float(os.environ.get('MU', '0.25')); DT = float(os.environ.get('DT', '0.0005')); NL = int(os.environ.get('NL', '33'))
 TQ = float(os.environ.get('TQ', '0.040'))
 P = cs.PITCH; RP = 12*P/(2*np.pi)
@@ -101,7 +101,7 @@ for r in runs(inner):
     for h in (6, 18): chan += wall(r, h, 'i')
 def sprocket(name, driven, th0):
     c = C[name]
-    s = (f'<body name="{name}" pos="{f(np.array([c[0], c[1], 0])*L)}"><joint name="{name}j" type="hinge" axis="0 0 1" damping="1e-6" armature="1e-3"/>'
+    s = (f'<body name="{name}" pos="{f(np.array([c[0], c[1], 0])*L)}"><joint name="{name}j" type="hinge" axis="0 0 1" damping="1e-6" armature="{1e-3 if driven else 2e-6}"/>'
          f'<geom type="cylinder" pos="0 0 {26*L}" size="{24*L} {9*L}" mass="0.002" {FR} rgba=".7 .7 .7 1" contype="4" conaffinity="1"/>')
     if driven:
         for k in range(12):
@@ -116,11 +116,12 @@ def pin_phase(name):
         p, _ = at(S_SLOT + k*P - 8)
         if abs(np.linalg.norm(p - c) - RP) < 1e-3: return np.arctan2(p[1] - c[1], p[0] - c[0])
     raise ValueError(name)
-drv_all = MODE == 'sync'
-spr = sprocket('idm', True, pin_phase('idm')) + sprocket('drv', drv_all, pin_phase('drv')) + sprocket('idp', drv_all, pin_phase('idp'))
+drv_all = MODE == 'sync'; DD = drv_all or MODE == 'two'; DP = drv_all or MODE == 'twob'
+spr = sprocket('idm', True, pin_phase('idm')) + sprocket('drv', DD, pin_phase('drv')) + sprocket('idp', DP, pin_phase('idp'))
 eqs = ''.join(f'<connect name="c{i}{k}" body1="l{i}" body2="l{i-1}" anchor="0 0 {h*L:.6f}" active="false"/>'
               for i in range(1, NL) for k, h in ((0, 10), (1, 42)))
-if drv_all: eqs += '<joint joint1="drvj" joint2="idmj" polycoef="0 1 0 0 0"/><joint joint1="idpj" joint2="idmj" polycoef="0 1 0 0 0"/>'
+if DD: eqs += '<joint joint1="drvj" joint2="idmj" polycoef="0 1 0 0 0"/>'
+if DP: eqs += '<joint joint1="idpj" joint2="idmj" polycoef="0 1 0 0 0"/>'
 xml = f'''<mujoco><size memory="400M"/><option timestep="{DT}" gravity="0 0 -9.81" cone="elliptic" impratio="10" integrator="implicitfast"/>
 <worldbody><light pos="0 0 1" dir="0 0 -1"/><geom type="plane" size="2 2 .01" {FR} rgba=".85 .85 .85 1" contype="2" conaffinity="1"/>
 {chan}{spr}{''.join(link_xml(i) for i in range(NL))}</worldbody>

@@ -190,8 +190,8 @@ def run(P, verbose=True):
     adj = {i: set() for i in range(len(P))}
     for (a, b), lst in conns.items():
         kinds = [k for k, ok in lst]
-        if any(not ok for k, ok in lst) and not ('3062b' in (P[a]['part'], P[b]['part']) and set(kinds) == {'oversize', 'stud'}):
-            # (the LDCad shadow of the 1x1 round brick gives its bottom rim an R8 'male' ring that meets the hollow stud below:
+        if any(not ok for k, ok in lst) and not ({'3062b', '6141'} & {P[a]['part'], P[b]['part']} and set(kinds) == {'oversize', 'stud'}):
+            # (the LDCad shadow of the 1x1 round brick / plate gives its bottom rim an R8 'male' ring that meets the hollow stud below:
             #  a normal stacked round brick shows up as 'oversize' next to its real stud fit)
             rep['bad_fits'].append((P[a]['name'], P[b]['name'], sorted(set(kinds))))
         adj[a].add(b); adj[b].add(a)
