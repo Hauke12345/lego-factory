@@ -103,8 +103,8 @@ def carrier(side, sx, e):
     # plungers: pin pad (axle 16) and drive-axle pad (axle 12) joined by a beam-9 yoke
     a('pl_pin', '50451', BLK, T(sx + 60, Y0, (240 + e)*s) @ R('y', 90), pb)
     a('pl_pin_pad', '32123a', RED, T(sx + 60, Y0, (85 + e)*s), pb)
-    a('pl_axl', '3708', BLK, T(sx - 100, Y0, (280 + e)*s) @ R('y', 90), pb)
-    a('pl_axl_pad', '32123a', RED, T(sx - 100, Y0, (165 + e)*s), pb)
+    a('pl_axl', '3708', BLK, T(sx - 100, Y0, (263 + e)*s) @ R('y', 90), pb)       # tip on the drive axle's end (143), just inside the sprocket
+    a('pl_axl_pad', '32123a', RED, T(sx - 100, Y0, (151 + e)*s), pb)
     a('pl_yoke', '40490', RED, T(sx - 20, Y0, (370 + e)*s) @ col3((0, 1, 0), (0, 0, 1), (1, 0, 0)), pb)
     for dx in (60, -100):
         for z in (355, 385): a(f'pl_b{dx}_{z}', '32123a', YEL, T(sx + dx, Y0, (z + e)*s), pb)

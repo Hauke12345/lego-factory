@@ -17,6 +17,9 @@ SHOTS = {
  'toolt':    (35.0, 41.0, 6.5, (RXs - 1000, -760, 420), (RXs - 900, -640, -420), (RXs - 40, -400, 90), (RXs - 60, -360, 60), 40, 1300),
  'placer':   (0.0, 17.55, 12.0, (-1250, -640, -1050), (-1350, -560, -800), (-130, -215, -230), (-130, -215, -400), 38, 1900),
  'lifter':   (0.0, 9.19, 7.5, (-1350, -680, -1000), (-1450, -620, -1050), (-130, -225, -260), (-130, -230, -470), 38, 1900),
+ 'pinp':     (39.6, 43.6, 5.0, (2480, -640, 2330), (2520, -560, 2450), (2930, -140, 2790), (2930, -140, 2780), 40, 1300),
+ 'unit':     (32.6, 50.2, 13.0, (-2480, -760, 2150), (-2480, -700, 3560), (-1700, -230, 2620), (-1690, -230, 4060), 34, 2300),
+ 'over':     (0.0, 41.0, 11.0, (5600, -2300, 5600), (-6600, -1900, 5200), (900, -100, 900), (-2300, -100, 700), 30, 99999),
  'wall':     (0.0, 65.9, 19.0, (-1330, -780, -230), (-1280, -660, -170), (-60, -180, -810), (-70, -170, -780), 32, 2600),
  'family':   (0.0, 7.0, 7.0, (-900, -640, -1900), (800, -560, -1950), (-20, -230, 0), (30, -230, 0), 31, 2300),
  'press':    (18.7, 32.2, 9.0, K(700, -760, 760), K(620, -640, 700), K(130, -230, 90), K(130, -270, 100), 40, 1500),
@@ -66,7 +69,7 @@ def family(t):
 SCENE = {'wall': lambda t: __import__('site_wall').build(min(t, 65.89)), 'family': lambda t: family(t), 'placer': lambda t: __import__('variants').build('placer', min(t, 17.55)), 'lifter': lambda t: __import__('variants').build('lifter', min(t, 9.19))}
 def parts(shot, f):
     ctr = np.array(SHOTS[shot][5]); R = SHOTS[shot][8]; out = {}
-    for p in (SCENE[shot](tnow(shot, f)) if shot in SCENE else line3.build(line3.cycle(tnow(shot, f)/41, CFG.get(shot, 'builder')))):
+    for p in (SCENE[shot](tnow(shot, f)) if shot in SCENE else line3.build(line3.cycle((tnow(shot, f)/41) % 1.0, CFG.get(shot, 'builder')))):
         d = p['M'][:3, 3] - ctr
         if np.hypot(d[0], d[2]) >= R: continue
         n, col = rename(shot, p['name']), p['col']
@@ -79,7 +82,13 @@ def cam_at(cam, shot, f):
     cam.location = pos; cam.rotation_euler = (tgt - pos).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = s[7]
 def scene(shot, fl):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; objs = {}
-    FR = {f: parts(shot, f) for f in fl}
+    FR = {}; last = {}
+    for f in fl:                                       # parts that stand still share one matrix over all frames (memory)
+        FR[f] = parts(shot, f)
+        for n, (pt, col, M) in FR[f].items():
+            m = last.get(n)
+            if m is not None and np.array_equal(m, M): FR[f][n] = (pt, col, m)
+            else: last[n] = M
     for f in fl:
         for n, (pt, col, M) in FR[f].items():
             if n not in objs:

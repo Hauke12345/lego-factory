@@ -36,12 +36,12 @@ def wagon(add_, sx, e, full):
         for x in PINX: add_(f'pin{x:.0f}', '2780', BLK, T(sx - 120 + x, YH, 60 - e) @ Rz, 'part')
 # ---- sequence (w as in kitst.state)
 def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
-T_PUSH, T_RET, T_OFF, T_ON = (26.0, 27.3), (27.3, 28.2), (28.5, 31.0), (36.0, 38.5)
+T_PUSH, T_RET, T_OFF, T_ON = (19.0, 20.3), (20.3, 21.2), (21.5, 24.0), (30.0, 32.5)
 AWAY = -640.0                                   # towards the press, away from the parts train's loco
 def state(w, tot=41.0):
     w = w % tot; r = lambda ab: _ez((w - ab[0])/(ab[1] - ab[0]))
     th = np.pi - (np.pi - TH_END)*r(T_PUSH) if w < T_PUSH[1] else TH_END + (np.pi - TH_END)*r(T_RET)
-    return dict(theta=th, e=e_of(th), pinned=w >= T_PUSH[1], off=AWAY*(r(T_OFF) - r(T_ON)), full=w < T_PUSH[1] or w > 33.0)
+    return dict(theta=th, e=e_of(th), pinned=w >= T_PUSH[1], off=AWAY*(r(T_OFF) - r(T_ON)), full=w < T_PUSH[1] or w > T_OFF[1] + 2)
 def x_brick(kind): return kitst.stop_x(kind, 'device') + kitst.REST - kitst.stop_x(kind, 'brick')      # shift of the brick (kit x 160) when the train rests
 XS0, LP = 4700.0, 9*SEG
 rails.DRIVE_SIDE.update(PA=-1, PB=1)

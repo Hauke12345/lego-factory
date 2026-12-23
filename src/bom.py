@@ -10,25 +10,25 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 NAMES = {'32009': 'Double-bent beam 1x11.5', '99008': 'Axle 4L, round middle', '3708': 'Axle 12L', '32062': 'Axle 2L', '32064b': 'Technic brick 1x2, cross hole',
  '26910': 'Move Hub (88006)', '26913': 'Boost motor with cable (88008)', '26912': 'Color/distance sensor with cable (88007)',
  '41239': 'Beam 13L', '40490': 'Beam 9L', '32524': 'Beam 7L', '32278': 'Beam 15L', '60484': 'T-beam 3x3', '32140': 'Bent beam 2x4', '2780': 'Friction pin',
- '6558': 'Long friction pin 3L', '3749': 'Axle pin (no friction)', '3705': 'Axle 4L', '3706': 'Axle 6L', '44294': 'Axle 7L',
+ '6558': 'Long friction pin 3L', '3749': 'Axle pin (no friction)', '3705': 'Axle 4L', '32073': 'Axle 5L', '4519': 'Axle 3L', '3706': 'Axle 6L', '44294': 'Axle 7L',
  '3648b': 'Gear 24T (sprocket)', '3873': 'Tread link', '3702': 'Technic brick 1x8', '3700': 'Technic brick 1x2', '6536': 'Cross block 1x2',
  '3460': 'Plate 1x8', '3034': 'Plate 2x8', '3035': 'Plate 4x8', '3020': 'Plate 2x4', '3001': 'Brick 2x4', '3004': 'Brick 1x2', '3008': 'Brick 1x8'}
 LINE, PRE, OPEN = 'On the line today', 'Arrives ready-made; no station yet', 'Comes from outside'
 TOOL = 'Tool press'
-KIT = 'Kit press (cable and pins arrive fitted)'
+KIT = 'Kit press'
 
 def M(name, holds, where, *kids): return dict(name=name, holds=holds, where=where, kids=list(kids))
 def p(q, part, how=''): return (q, part, how)
-SP = lambda: M('Shoulder brick', 'Yes', PRE, p(1, '3702', 'Base part'), p(3, '2780', 'Pressed sideways into the brick; free ends go into the hub'))
-SB = lambda: M('Shoulder base', 'Yes', PRE, (1, SP()), p(1, '3460', 'Studs, on the brick'), p(1, '3034', 'Studs, on the 1x8 plate'))
-CB = lambda: M('Cable clamp', 'Yes', PRE, p(2, '3004', 'Two feet, one at each end'), p(1, '3020', 'Studs, across both feet'))
+SP = lambda: M('Shoulder brick', 'Yes', 'Pin press', p(1, '3702', 'Base part'), p(3, '2780', 'Pressed sideways into the brick; free ends go into the hub'))
+SB = lambda: M('Shoulder base', 'Yes', KIT, (1, SP()), p(1, '3460', 'Studs, on the brick'), p(1, '3034', 'Studs, on the 1x8 plate'))
+CB = lambda: M('Cable clamp', 'Yes', KIT, p(2, '3004', 'Two feet, one at each end'), p(1, '3020', 'Studs, across both feet'))
 FRAME = lambda: M('Track frame', 'Yes: every joint has two pins', LINE, p(1, '41239', 'Upright beam'),
                   p(1, '2780', 'To the hub'), p(1, '60484', 'T-beam, on the upright beam'), p(2, '6558', 'T-beam to upright beam'),
                   p(1, '40490', 'Foot beam, on the T-beam'), p(2, '2780', 'Foot beam to T-beam'))
 DRIVE = lambda: M('Drive set', 'No, needs a carrier', LINE, p(3, '3648b', 'Set on the chain-station table'),
                   p(34, '3873', 'Snapped on one by one'))
-TRACK = lambda: M('Track unit', 'Yes; the chain keeps the idler sprockets in line', LINE, (1, FRAME()), p(1, '3706', 'Through the frame, into the hub output'),
-                  p(2, '3705', 'Through the foot beam, turn freely'), (1, DRIVE()))
+TRACK = lambda: M('Track unit', 'Yes; the chain keeps the idler sprockets in line', LINE, (1, FRAME()), p(1, '32073', 'Through the upright beam, into the hub output'),
+                  p(2, '4519', 'Through the foot beam, turn freely'), (1, DRIVE()))
 MOTORKIT = lambda: M('Motor kit', 'Yes', KIT, (1, M('Motor base', 'Yes', KIT, (1, SP()), p(1, '3460', 'Studs, on the brick'), p(1, '3035', 'Studs, on the 1x8 plate'))),
                      p(1, '26913', 'Studs, on the base; output outwards'), p(1, '3035', 'Cable tray, studs on the motor'),
                      (2, CB()))

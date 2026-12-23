@@ -81,8 +81,8 @@ def build(st=None, M0=np.eye(4), tag='w', body='worker', P=None, gun=True, track
         for y in (20, 40): a(f'tk{s}_tpin{y}', '6558', BLK, T(90*sx, Y_ID - y, 0) @ (np.eye(4) if sx > 0 else R('z', 180)))   # tails stick out: the tug's eye bracket sits there
         a(f'tk{s}_hbeam', '40490', DBG, T(110*sx, Y_ID, 0) @ ux([0, 0, 1]))
         for z in (-20, 20): a(f'tk{s}_hpin{z}', '2780', BLK, T(100*sx, Y_ID, z))
-        a(f'tk{s}_drv_ax', '3706', BLK, T(100*sx, Y_OUT, 0))              # x 40..160 into the hub output
-        for z in (-Z_ID, Z_ID): a(f'tk{s}_id_ax{z}', '3705', BLK, T(120*sx, Y_ID, z))
+        a(f'tk{s}_drv_ax', '32073', BLK, T(93*sx, Y_OUT, 0))              # 5L: x 43..143, 17 deep in the hub output; short, so the unit can drive under a waiting chain
+        for z in (-Z_ID, Z_ID): a(f'tk{s}_id_ax{z}', '4519', BLK, T(117*sx, Y_ID, z))
         for (y, z, nm) in ((Y_OUT, 0, 'drv'), (Y_ID, -Z_ID, 'idf'), (Y_ID, Z_ID, 'idb')):
             a(f'tk{s}_spr_{nm}', '3648b', LBG, T(136*sx, y, z) @ R('y', 90))
         # belt travel: moving forward (-z) by d, the ground run must stand still, so the loop parameter (which runs -z along the bottom) goes back by d

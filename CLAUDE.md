@@ -60,8 +60,16 @@ Python in `src/`; nothing important lives outside this repo except the public LD
   crank-driven link feeder with a hanging flag as one-way pawl), `cstation.py` (hinge, tilt hub, link belt, queue, `state(u)`,
   `build_canon()`); placed from `tline.build_side`. Tread links run clips-first (`worker2.link_flip`).
 - Kit press: `kitst.py` (motor and sensor kits stacked top part first by a rack-driven ram, parts train on lane N, transfer onto the kit
-  wagon's fork; `state(kind, w)`, `station(side, st)`). In the line it sits at the kit wagons' stop on the K lead-in (`S_STOP`); the
-  loaded wagon waits at `S_WAITK`. K lead-in shifted to x 2720 so that ground parts there meet the stud grid.
+  wagon's fork; `state(kind, w)`, `station(side, st)`). Kit wagons run on an oval (`rails.LOOP`): stop at the port station, round to the
+  press, wait ahead of it, back in, take the kit. `pinst.py`: pin press, a small wagon beside the resting parts train pushes the three
+  friction pins into the shoulder brick.
+- Tools: `tools.py` (hook, gripper; every joint along the motor's output axis), `toolst.py` (tool press on lane UA with supply train on
+  lane E: beam, motor axle, cross axle, head), `shoulder.py` (tool station: the tool wagon pushes the finished tool into the kit motor).
+- Robot family: `arms.py` (level parallel-link arm: `arm(add, 'place'|'fork', a)`, `angle_for(y)`), `variants.py` (robots builder, tug, placer,
+  lifter on one chassis + two working scenes), `site_wall.py` (placer lays a wall from bricks brought by train). Run each file for its check.
+- Checks: `sweep_box.py CFG x0 x1 z0 z1 t ...` (one plan box of the full line, ~2 s per time point), `nightly.sh OUT OFFSET [region ...]` (all
+  regions every 0.2 s on a frozen copy of src/), `sim/rigid.py builder|tug|placer|lifter` (is anything loose? is the drive real?),
+  `sim/balance.py` (tipping margins, assumed weights for hub/motor/sensor).
 - `sweep_chain.py CFG t ...`: clash check of only the station region of the full line (~7 s per time point instead of ~4 min).
 - Film: `filmS.py SHOT OUT.blend` writes a Cycles scene per shot, rendered with github.com/Hauke12345/WarpKernel.
 - Physics checks (`sim/closing/fork_sim.py`: closing fork, writes `fork_motion.npz`; `sim/closing/straight.py`: link 34 on the real meshes; MuJoCo 4, `pip install mujoco`, render with `MUJOCO_GL=egl`): `sim/sync_sim.py MODE OUT.npz` (drive
@@ -73,26 +81,22 @@ Python in `src/`; nothing important lives outside this repo except the public LD
 - Other files (`bridge*`, `bscene.py`, `sfm.py`, `film*.py`, `fem*.py`, …) belong to the user's earlier bridge/film
   projects and to older factory iterations (`line1/line2`, `worker.py`); not needed for the current line.
 
-## 5. Status (2026-12-23)
-Chain station finished: builds sprockets + 34 links into a CLOSED chain and hands it to wagon S4; swept over the cycle on both sides,
-0 clashes / 0 bad fits. Closing: a fork bends the free head's joints to their ~12 deg stops, link 34 goes straight in like every other
-link, the fork's jaw presses the head's hooks over its pins (physics-tested: friction 0.1-0.4, joint friction 0-2 N mm, stop 10-14 deg).
-Drive: two driven sprockets are enough (sync_sim modes sync/two/twob/single; an earlier model had a far too heavy dummy inertia on
-free sprockets, so "5 links behind" for one sprocket is wrong: it is about 2).
-Kit press (new): both shoulder kits stacked from device + plates + brick, in the line for the builder, 82 time points, 0 clashes.
-NOT physics-tested: press forces, clutch grip (4 studs at the head against 8+ elsewhere), links crossing the ledge, the flag pawl.
-Sampling lesson: 0.5 s steps missed two collisions during the fast table tilt; use <= 0.08 s there.
-Still delivered ready-made: brick with its three pins, device with folded and clamped cable, floor-sensor and hook modules (their joints
-need redesign first, see below), restocking of all parts trains.
+## 5. Status (2026-12-23, evening)
+Both robots of the line (builder, tug) are now the same machine with a different tool: hub, two track units, motor kit (left shoulder),
+sensor kit (right shoulder), tool pressed onto the kit motor's output. `sim/rigid.py` finds nothing loose, `bom.py` matches the models.
+Made on the line from single parts: track units (S0 upright beam + hub pin + drive axle, S1 T-beam on two long pins, S2 foot beam on two pins,
+S3 idler axles, S4 sprockets + 34-link chain from the chain station), both shoulder kits (pin press + kit press), both tools (tool press).
+Boundary agreed with the user's rules: trains with single parts in their nests, and pallets with the hub (batteries, program), come from outside.
+Still delivered ready-made: motor and sensor with their cable folded and clamped on the tray (laying a flexible cable is not solved; ideas:
+one hairpin over the device under a pressed-on cap, or tucking the slack between two walls with one press).
+Placer and lifter are models with working scenes; the line has no station for their arm yet (all joints lie along one axis, so the
+tool-press principle fits: links first, then pins, crank + upright beam, base beam, tool head).
+NOT physics-tested: press forces, clutch grip (4 studs at the head against 8+), axles staying put in round holes, links crossing the ledge,
+the flag pawl. Physics-tested (MuJoCo): closing the chain, link 34, driving with two sprockets.
+Lessons: 0.5 s steps miss collisions (table tilt, wagons passing parked tools): use 0.2 s or less for a final check. An axle in a round hole
+counts as a valid fit in `lcheck.py`; only `rigid.py` tells whether a drive is transmitted. The unit grows outwards while it moves along the
+supply train, so every parked tool must stand clear of what is already on the unit (that is why the drive axle goes on at S0).
 LDraw 2303 (Ubuntu package) lacks 38340: no clash geometry for the bogie wheels, `filmS.py` draws a stand-in.
-
-### Robots from single parts (2026-12-23)
-Goal set by the user: the line builds the robots from individual parts. 118 parts per robot, 14 modules. Track units (88 of
-118 parts) and the stacking of the two shoulder kits happen on the line; floor-sensor and hook modules arrive ready-made.
-Joint problems found (geometry only, not physics-tested), to fix before designing stations: builder has no tool on its motor;
-hook arm axles sit in ROUND holes of the 32278 beam, so the hook is not driven; floor sensor hangs on one frictionless 3749
-pin; hook motor held by a four-pin parallelogram; foot beam on ONE pin, so the body can rock on its tracks; idler axles have
-no stop. `lcheck.py` accepts an axle in a round hole as a valid fit: it does not prove that a drive is transmitted.
 
 ### Earlier status (2026-11-21)
 Done and clash-checked over the cycle (both sides): final assembly line (builder + tug), track-unit line with five

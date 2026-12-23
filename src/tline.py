@@ -80,7 +80,7 @@ def unit_parts(side, Mu, stages, body, tag):
         if st in stages: out.append(q)
     return out
 
-DSET_OUT = 54.0                                   # the chain station leaves the drive set 54 out on the S4 guides (pads reach it after 2)
+DSET_OUT = 39.0                                   # the chain station leaves the drive set 39 out on the S4 guides (pads reach it after 17)
 def part_off(stage, e): return min(e, DSET_OUT) if stage == 'driveset' else e
 
 def unit_M(side, dz):

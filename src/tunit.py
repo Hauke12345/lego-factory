@@ -115,10 +115,10 @@ def supply_vbeam(sx, e, body='swag', pb='splung'):
         f(f'pl{dx}', '50451', BLK, T(sx + dx, Y0, 222 + e) @ ROTZ)                         # tip 62
         f(f'pad{dx}', '32123a', RED, T(sx + dx, Y0, 85 + e))
         for z in (355, 385): f(f'yb{dx}_{z}', '32123a', YEL, T(sx + dx, Y0, z + e))
-    f('sleeve', '32523', DBG, T(sx - 80, Y0, 150 + e) @ BEAMX)                             # 3L: holes sx-100 (axle), sx-80, sx-60 (plunger)
-    for z in (135, 165): f(f'slb{z}', '32123a', YEL, T(sx - 60, Y0, z + e))
-    f('pc', '3708', BLK, T(sx - 100, Y0, 280 + e) @ ROTZ); f('pcb', '32123a', YEL, T(sx - 100, Y0, 165 + e))       # 160 .. 400
-    for z in (355, 385): f(f'yb-100_{z}', '32123a', YEL, T(sx - 100, Y0, z + e))
+    f('sleeve', '32523', DBG, T(sx - 80, Y0, 133 + e) @ BEAMX)                             # 3L: holes sx-100 (axle), sx-80, sx-60 (plunger)
+    for z in (118, 148): f(f'slb{z}', '32123a', YEL, T(sx - 60, Y0, z + e))
+    f('pc', '3708', BLK, T(sx - 100, Y0, 263 + e) @ ROTZ); f('pcb', '32123a', YEL, T(sx - 100, Y0, 148 + e))       # 143 .. 383
+    f('yb-100', '32123a', YEL, T(sx - 100, Y0, 355 + e))                                    # pushed by the yoke, taken back by the sleeve
     f('yoke', '40490', RED, T(sx - 40, Y0, 370 + e) @ BEAMX)                               # 9L: sx-120 .. sx+40
 
 def supply_tee(sx, e, body='swag', pb='splung'):
@@ -151,33 +151,30 @@ def supply_hbeam(sx, e, body='swag', pb='splung'):
     f('yoke', '32316', RED, T(sx - 160, -290, 390 + e) @ BEAMY)                           # 5L: -330 .. -250 (lower end in the pusher face band)
 
 def supply_axles(sx, e, body='swag', pb='splung'):
-    """each axle's outer end sits in a round-hole sleeve, end to end with a coaxial plunger tip in the same hole. The idler
-    sleeve (9L) and the drive sleeve (2L) are pinned to a 5L connector in front; two tie plungers clamp the idler sleeve
-    (bushes both sides) so the sleeves go out and come back with the yoke. Round holes: the axles stay put."""
+    """each idler axle's outer end sits in a round-hole sleeve (9L beam), end to end with a coaxial plunger tip in the same hole; two tie
+    plungers clamp the sleeve (bushes both sides), so it goes out and comes back with the yoke. Round holes: the axles stay put."""
     n = 'sp3'; supply_base(sx, n, body)
-    coax = [(-160, -330), (-160, -170), (-100, Y0)]; ties = [(-160, -290), (-160, -210)]
+    coax = [(-160, -330), (-160, -170)]; ties = [(-160, -290), (-160, -210)]
     wall_holes(sx, n, coax + ties, body)
     f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
     for x, y in coax:
-        f(f'pc{x}_{y}', '3708', BLK, T(sx + x, y, 280 + e) @ ROTZ)                         # 160 .. 400 (tip inside the sleeve hole)
-        f(f'pcb{x}_{y}', '32123a', YEL, T(sx + x, y, 175 + e))
+        f(f'pc{x}_{y}', '3708', BLK, T(sx + x, y, 267 + e) @ ROTZ)                         # 147 .. 387 (tip inside the sleeve hole)
+        f(f'pcb{x}_{y}', '32123a', YEL, T(sx + x, y, 162 + e))
     for x, y in ties:
-        f(f'pt{x}_{y}', '3708', BLK, T(sx + x, y, 252 + e) @ ROTZ)                         # 132 .. 372 (clears the neighbour pusher's rail)
-        for z in (145, 175): f(f'ptb{x}_{y}_{z}', '32123a', YEL, T(sx + x, y, z + e))
-    f('sleeveI', '40490', DBG, T(sx - 160, -250, 160 + e) @ BEAMY)                         # 9L vertical: holes -330 .. -170
-    f('sleeveD', '43857', DBG, T(sx - 90, Y0, 160 + e) @ BEAMX)                            # 2L: holes sx-100, sx-80
-    f('sconn', '32316', DBG, T(sx - 120, Y0, 140 + e) @ BEAMX)                             # 5L in front: sx-160 .. sx-80
-    for x in (-160, -80): f(f'scpin{x}', '2780', BLK, T(sx + x, Y0, 150 + e) @ ROTZ)
-    f('yokeI', '40490', RED, T(sx - 160, -250, 350 + e) @ BEAMY)
-    f('yokeD', '32316', RED, T(sx - 120, Y0, 380 + e) @ BEAMX)                             # 5L behind: sx-160 .. sx-80
-    f('ypin', '6558', BLK, T(sx - 160, Y0, 360 + e) @ ROTZ)
-    for x, y in coax[:2] + ties:
-        for z in (335, 365): f(f'yb{x}_{y}_{z}', '32123a', YEL, T(sx + x, y, z + e))
-    for z in (365, 395): f(f'ybD_{z}', '32123a', YEL, T(sx - 100, Y0, z + e))
+        f(f'pt{x}_{y}', '3708', BLK, T(sx + x, y, 241 + e) @ ROTZ)                         # 121 .. 361 (clears the neighbour pusher's rail)
+        for z in (132, 162): f(f'ptb{x}_{y}_{z}', '32123a', YEL, T(sx + x, y, z + e))
+    f('sleeveI', '40490', DBG, T(sx - 160, -250, 147 + e) @ BEAMY)                         # 9L vertical: holes -330 .. -170
+    f('yokeI', '40490', RED, T(sx - 160, -250, 340 + e) @ BEAMY)
+    f('yokeD', '32316', RED, T(sx - 120, Y0, 360 + e) @ BEAMX)                             # 5L behind: sx-160 .. sx-80
+    f('ypin', '2780', BLK, T(sx - 160, Y0, 350 + e) @ ROTZ)
+    for x, y in coax + ties:
+        for z in (325, 355): f(f'yb{x}_{y}_{z}', '32123a', YEL, T(sx + x, y, z + e))
+    f('push', '4519', BLK, T(sx - 100, Y0, 370 + e) @ ROTZ)                                # contact for the pusher: 340 .. 400
+    for z in (345, 375): f(f'ybD_{z}', '32123a', YEL, T(sx - 100, Y0, z + e))
 
 def supply_sprockets(sx, e, body='swag', pb='splung', name='sp4'):
     """drive set: the three sprockets with the closed chain already round them (prefab from the chain station), sitting on
-    fixed coaxial guides (tips 2 LDU off the axle ends). Round-hole 2L pads inside the chain loop, pinned to a frame
+    fixed coaxial guides (tips 15 .. 19 LDU off the axle ends: the 20 wide sprockets bridge the gap). Round-hole 2L pads inside the chain loop, pinned to a frame
     behind it, push the set off the guides onto the axles; one plunger moves the frame (bushes both sides)."""
     n = name; supply_base(sx, n, body)
     G = [(-160, -330), (-160, -170), (-100, Y0)]
