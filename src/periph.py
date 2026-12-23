@@ -105,12 +105,12 @@ def kit(side, kind, G, body, delta=0.0, q=0.0, plug_body=None, pre='kit'):
     """G: world transform of the kit frame (identity = seated on a robot lying at px=0). delta: plug offset from home."""
     s = 1 if side == 'A' else -1
     a = lambda n, p, c, M, b=body: add(f'{pre}{side}_{n}', p, c, G @ M, b)
-    a('brick', '3702', DBG, T(160, Y0 - 10, 70*s))
+    a('brick', '3702', BLU, T(160, Y0 - 10, 70*s))
     for x in (100, 120, 140): a(f'pin{x}', '2780', BLK, T(x, Y0, 60*s) @ R('y', 90))
-    a('plate', '3460', DBG, T(160, Y0 - 18, 70*s))            # spacer, so the wide plate clears the fork crossbar's studs
-    a('plate2', '3034', DBG, T(160, Y0 - 26, 80*s))           # 2x8: its outer stud row carries the motor's centre row
+    a('plate', '3460', LBG, T(160, Y0 - 18, 70*s))            # spacer, so the wide plate clears the fork crossbar's studs
+    a('plate2', '3034', YEL, T(160, Y0 - 26, 80*s))           # 2x8: its outer stud row carries the motor's centre row
     if kind == 'sensor':
-        a('riser', '3001', DBG, T(160, Y0 - 50, 80*s))                 # sensor raised one brick: its top is level with the motor's
+        a('riser', '3001', ORG, T(160, Y0 - 50, 80*s))                 # sensor raised one brick: its top is level with the motor's
         a('sensor', '26912', WHT, T(160, Y0 - 98, 80*s) @ R('y', 90))
     else: a('motor', '26913', WHT, T(160, Y0 - 98, 100*s) @ R('y', 90))
     cable_clamps(kind, s, a)
@@ -166,14 +166,15 @@ def station(pxk, st, lanes=True):
     if lanes:
         asm2.lane('K', 0, st['belt_m'], pxk)
         for L in ('KA', 'KB'): rails.track(L); rails.tiles(L, rails.TAKEN)
-    e, q = fork_state(st['ktheta'])
+    e0, q = fork_state(st['ktheta'])
     for side in ('A', 'B'):
         kind = st['kcfg'].get(side)
         if not kind: continue
         s = 1 if side == 'A' else -1; lane = 'K' + side
         def build(sx, side=side, kind=kind, s=s):
+            e = min(e0, st['ks'][side]['e']) if st.get('ks') else e0       # the fork is moved here and at the kit press
             carrier(side, sx, e, q)
-            if not st['kdone']:
+            if st['ks'][side]['on_wagon'] if st.get('ks') else not st['kdone']:
                 kit(side, kind, T(sx - 80, 0, s*e), f'kit{side}', delta=q, q=q, plug_body=f'plug{side}')
         sc = st.get('kcart', {}).get(side, rails.s_of_x(lane, pxk + 80))
         rails.cart(lane, sc, build, pxk + 80, f'ksled{side}', f'kw{side}')

@@ -13,6 +13,7 @@ NAMES = {'26910': 'Move Hub (88006)', '26913': 'Boost motor with cable (88008)',
  '3648b': 'Gear 24T (sprocket)', '3873': 'Tread link', '3702': 'Technic brick 1x8', '3700': 'Technic brick 1x2', '6536': 'Cross block 1x2',
  '3460': 'Plate 1x8', '3034': 'Plate 2x8', '3035': 'Plate 4x8', '3020': 'Plate 2x4', '3001': 'Brick 2x4', '3004': 'Brick 1x2', '3008': 'Brick 1x8'}
 LINE, PRE, OPEN = 'On the line today', 'Arrives ready-made; no station yet', 'Comes from outside'
+KIT = 'Kit press (cable and pins arrive fitted)'
 
 def M(name, holds, where, *kids): return dict(name=name, holds=holds, where=where, kids=list(kids))
 def p(q, part, how=''): return (q, part, how)
@@ -21,13 +22,13 @@ SB = lambda: M('Shoulder base', 'Yes', PRE, (1, SP()), p(1, '3460', 'Studs, on t
 CB = lambda: M('Cable clamp', 'Yes', PRE, p(2, '3004', 'Two feet, one at each end'), p(1, '3020', 'Studs, across both feet'))
 FRAME = lambda: M('Track frame', 'Yes, but the 9L beam can turn on its pin', LINE, p(1, '41239', 'Upright beam'), p(1, '40490', 'Foot beam, on one pin'),
                   p(2, '2780', 'One to the hub, one between the beams'))
-DRIVE = lambda: M('Drive set', 'No, needs a carrier', LINE + ' (34th link open)', p(3, '3648b', 'Set on the chain-station table'),
+DRIVE = lambda: M('Drive set', 'No, needs a carrier', LINE, p(3, '3648b', 'Set on the chain-station table'),
                   p(34, '3873', 'Snapped on one by one'))
 TRACK = lambda: M('Track unit', 'Only on its carrier: idler axles can slide out', LINE, (1, FRAME()), p(1, '3706', 'Through the frame, into the hub output'),
                   p(2, '3705', 'Through the foot beam, turn freely'), (1, DRIVE()))
-MOTORKIT = lambda: M('Motor kit', 'Yes', PRE, (1, SB()), p(1, '26913', 'Studs, on the shoulder base'), p(1, '3035', 'Cable tray, studs on the motor'),
+MOTORKIT = lambda: M('Motor kit', 'Yes', KIT, (1, SB()), p(1, '26913', 'Studs, on the shoulder base'), p(1, '3035', 'Cable tray, studs on the motor'),
                      (2, CB()))
-SENSORKIT = lambda: M('Sensor kit', 'Yes', PRE, (1, SB()), p(1, '3001', 'Spacer, studs on the shoulder base'), p(1, '26912', 'Studs, on the spacer'),
+SENSORKIT = lambda: M('Sensor kit', 'Yes', KIT, (1, SB()), p(1, '3001', 'Spacer, studs on the shoulder base'), p(1, '26912', 'Studs, on the spacer'),
                       p(1, '3035', 'Cable tray, studs on the sensor'), (2, CB()))
 EYE = lambda: M('Floor-sensor module', 'No, turns on a frictionless pin', PRE,
                 (1, M('Sensor bracket', 'No, turns on a frictionless pin', PRE, p(1, '32140', 'Base part'), p(2, '2780', 'Free ends go into the track frame'),

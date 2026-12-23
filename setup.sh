@@ -10,8 +10,12 @@ pip install bpy==5.2.3 numpy scipy pillow matplotlib opencv-python-headless imag
 command -v ffmpeg >/dev/null || (apt-get update && apt-get install -y ffmpeg)
 # LDraw parts library (public, ~700 MB unpacked)
 if [ ! -f $BASE/ldraw/lib/complete/ldraw/LDConfig.ldr ]; then
-  curl -L -o /tmp/complete.zip https://library.ldraw.org/library/updates/complete.zip
-  unzip -q /tmp/complete.zip -d $BASE/ldraw/lib/complete
+  if curl -fL -o /tmp/complete.zip https://library.ldraw.org/library/updates/complete.zip; then
+    unzip -q /tmp/complete.zip -d $BASE/ldraw/lib/complete
+  else                                                   # no access to ldraw.org: Ubuntu/Debian ship the 2303 edition (only 38340 is missing)
+    apt-get update && apt-get install -y ldraw-parts
+    ln -sfn /usr/share/ldraw $BASE/ldraw/lib/complete/ldraw
+  fi
 fi
 # LDCad shadow library (connection/snap data, shipped in this repo)
 rm -rf $BASE/ldraw/shadow && cp -r "$REPO/ldcad-shadow" $BASE/ldraw/shadow

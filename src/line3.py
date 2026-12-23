@@ -8,7 +8,7 @@
 The per-robot config only changes which wagons the side trains bring. Main flow -x.
 """
 import numpy as np
-import asm2, worker2, lcheck, line1, line2, periph, rails, lowmods, shoulder, mods, tline
+import asm2, worker2, lcheck, line1, line2, periph, rails, lowmods, shoulder, mods, tline, kitst
 from asm2 import T, R, add, P, LBG
 from line1 import PXE, X2, flapM, arm_angle, fpallet, standup_station
 
@@ -46,8 +46,11 @@ def build(st=None):
             cells |= tline.layout(rails.TAKEN)
             n0 = len(P)
             for sd in ('A', 'B'): tline.build_side(sd, st['tl'])
+            if st.get('ks'):
+                cells |= kitst.lanes(rails.TAKEN)
+                for sd in ('A', 'B'): kitst.station(sd, st['ks'][sd])
             for p in P[n0:]:                                            # baseplates under the station pushers
-                if (p['body'] == 'frame' and p['name'].startswith('ps')) or p['name'][1:].startswith('cs_'):
+                if (p['body'] == 'frame' and p['name'].startswith('ps')) or p['name'][1:].startswith(('cs_', 'kq_tw')):
                     x, z = p['M'][0, 3], p['M'][2, 3]
                     cells.add((640*np.floor(x/640) + 320, 640*np.floor((z - 10)/640) + 330))
         for cx, cz in sorted(cells - BASE_TAKEN): add(f'baseT{cx}_{cz}', '3811', LBG, T(cx, 0, cz))
@@ -107,6 +110,7 @@ def ride_over_belt_ends(st):
 D_STOP = shoulder.D_STOP; DRV0 = line2.DRV
 PHASES = line2.PHASES[:-2] + [('drive', 4.0), ('lower', 1.5), ('ufeed', 5.0), ('upush', 1.5), ('uretract', 1.0), ('uleave', 2.0)]
 U_WAIT = 520.0                                        # module wagon waits up on the curve, well clear of the robots driving past
+T_KBACK = 11.7                                        # 'travel1' ends: the empty kit wagon stands at the kit press
 def cycle(t, cfg='tug'):
     tot = sum(d for _, d in PHASES); u = (t % 1.0)*tot
     for name, dur in PHASES:
@@ -129,6 +133,16 @@ def cycle(t, cfg='tug'):
     ta = (t % 1.0)*tot
     st['tl'] = tline.state(ta, tot)
     st['tcart'] = {sd: tline.track_cart(ta, line2.s_station(sd), RUN) for sd in 'AB'}
+    if CFG[cfg]['kcfg']:                                            # kit wagons: port station -> kit press -> waiting place on the curve
+        w = ta - T_KBACK; ks = {sd: kitst.state(k, w) for sd, k in CFG[cfg]['kcfg'].items()}; st['ks'] = ks
+        for sd in 'AB':
+            port = line2.s_station('K' + sd)
+            s = kitst.S_STOP + ks[sd]['ahead']
+            if name == 'karrive': s = kitst.S_WAITK
+            elif name == 'kfeed': s = kitst.S_WAITK + (port - kitst.S_WAITK)*g
+            elif name in ('kpush', 'kretract'): s = port
+            elif name == 'travel1': s = port + (kitst.S_STOP - port)*g
+            st['kcart'][sd] = s
     if CFG[cfg]['shoulder']:
         S0 = shoulder.s_station()
         if name == 'ufeed': st['ucart'] = U_WAIT + (S0 - U_WAIT)*g

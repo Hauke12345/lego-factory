@@ -53,12 +53,18 @@ Python in `src/`; nothing important lives outside this repo except the public LD
   (track-unit cell, crank pusher `asm2.pusher`), `cell.py`, `shoulder.py`, `rails.py`.
 - Track-unit line: `tline.py` (build wagon visits S0..S4, supply train S0..S5 + loco, timeline `state()`, refill table
   `REF`), `tunit.py` (build/supply wagons and their tooling).
-- Chain station: `chainst.py` (tilting table in robot frame: 10L stubs coupled 1:1 by a 34-link 3711 chain on 24T gears
-  at x 28 under the table, Boost drive on the idler at z -80, transfer rods + crank, guide channel `GUIDES`,
-  `chain_links(n, adv)`), `cstation.py` (hinge, tilt hub, link belt, queue, side rails, `state(u)`, `build_canon()`);
-  placed from `tline.build_side`. Tread links run clips-first (`worker2.link_flip`): the 3873 clip opens towards the
-  sprocket side, so a new link pushed in from outside snaps its clips onto the bar of the link ahead.
-- Physics checks (MuJoCo 4, `pip install mujoco`, render with `MUJOCO_GL=egl`): `sim/sync_sim.py MODE OUT.npz` (drive
+- Chain station: `chainst.py` (tilting table in robot frame; idler z -80 and drive stub driven together 1:1 by 16T gears at x 28 and a
+  25-link 3711 chain over three bush rollers `CC_ID`; guide posts `GUIDES`, the three in `LOW` are shorter so they clear the finished
+  chain while tilting; `chain_links(n, adv)`, `head_bends/head_links` replay the recorded closing motion `fork_motion.npz`),
+  `closer.py` (ground tools: closing fork = finger + jaw on one swinging lever, tile ledge + hook rail bridging belt and table,
+  crank-driven link feeder with a hanging flag as one-way pawl), `cstation.py` (hinge, tilt hub, link belt, queue, `state(u)`,
+  `build_canon()`); placed from `tline.build_side`. Tread links run clips-first (`worker2.link_flip`).
+- Kit press: `kitst.py` (motor and sensor kits stacked top part first by a rack-driven ram, parts train on lane N, transfer onto the kit
+  wagon's fork; `state(kind, w)`, `station(side, st)`). In the line it sits at the kit wagons' stop on the K lead-in (`S_STOP`); the
+  loaded wagon waits at `S_WAITK`. K lead-in shifted to x 2720 so that ground parts there meet the stud grid.
+- `sweep_chain.py CFG t ...`: clash check of only the station region of the full line (~7 s per time point instead of ~4 min).
+- Film: `filmS.py SHOT OUT.blend` writes a Cycles scene per shot, rendered with github.com/Hauke12345/WarpKernel.
+- Physics checks (`sim/closing/fork_sim.py`: closing fork, writes `fork_motion.npz`; `sim/closing/straight.py`: link 34 on the real meshes; MuJoCo 4, `pip install mujoco`, render with `MUJOCO_GL=egl`): `sim/sync_sim.py MODE OUT.npz` (drive
   test, MODE sync|single; results `sim/s_sync.png`, `sim/s_single.png`), `sim/close_sim*.py` (closing-step tests).
 - Robot BOM: `bom.py` (hierarchical BOM of builder and tug down to single parts, checked against the 3D models; works without
   the LDraw library), `bom_sheet.py` (workbook `bom/robot_bom.xlsx`), `sim/robot_joints.py` (which part holds which).
@@ -67,27 +73,22 @@ Python in `src/`; nothing important lives outside this repo except the public LD
 - Other files (`bridge*`, `bscene.py`, `sfm.py`, `film*.py`, `fem*.py`, …) belong to the user's earlier bridge/film
   projects and to older factory iterations (`line1/line2`, `worker.py`); not needed for the current line.
 
-## 5. Status (2026-11-25)
-Chain station redesign (validated in MuJoCo): the open chain jams if only one sprocket drives it; with all three driven
-together + a guide channel every link stays on the loop and the free head reaches the slot within 5 LDU -> coupling chain
-and guide posts built, links flipped, full line re-swept.
-Closing the loop (34th link): a geometrically valid sequence is found (checked on the real LDraw meshes by erosion depth,
-`sim/closing/lift.py 12 50 15 0`; worst overlap 1.5 LDU = 0.6 mm, i.e. a snap; animation `previews/closing_sequence.mp4`,
-`src/prev_close.py`). Slot on a straight run (tested at 16 pitches, z -3 .. -19). Facts: a 3873 joint bends outward only
-~12 deg (plates touch) and inward to ~90 deg; hooks open towards the sprocket side, so link 34's rear pins must enter link 1's
-hooks from the INSIDE; a tilted link never fits straight into a one-pitch gap. Sequence: (1) head region lifted, 12 deg
-outward at joints 0-1, 1-2, 2-3 (link 0 front 19 out, 5 back); (2) link 34 comes straight in from outside tilted 50 deg
-(rear end leading), stops 4 short along its hook mouth; (3) moves 4 along the mouth: hooks catch link 33's pins; (4) swings
-to 15 deg about them; (5) head lowered: link 0's hooks close over link 34's pins from inside; (6) link 34 swings flat.
-Rejected (tested): fork swinging link 0 out (impossible, 12 deg limit), point push from below (floppy), straight presser
-(buckles), swing without the lifted head (plate corner hits link 0's hook back by up to 6 LDU), any straight insertion
-into the unopened gap (>= 6 LDU overlap). Next: the mechanism - a guide shoe/channel that bends the head region out and
-back (one motion), and a gripper/pusher that carries link 34 on its tilted path (insert, hook, swing). Also open: move the
-slot (K_SLOT 20 -> 16, queue/belt follow), positive feed pusher (belt friction ~0.05 N is too weak to snap a link).
+## 5. Status (2026-12-23)
+Chain station finished: builds sprockets + 34 links into a CLOSED chain and hands it to wagon S4; swept over the cycle on both sides,
+0 clashes / 0 bad fits. Closing: a fork bends the free head's joints to their ~12 deg stops, link 34 goes straight in like every other
+link, the fork's jaw presses the head's hooks over its pins (physics-tested: friction 0.1-0.4, joint friction 0-2 N mm, stop 10-14 deg).
+Drive: two driven sprockets are enough (sync_sim modes sync/two/twob/single; an earlier model had a far too heavy dummy inertia on
+free sprockets, so "5 links behind" for one sprocket is wrong: it is about 2).
+Kit press (new): both shoulder kits stacked from device + plates + brick, in the line for the builder, 82 time points, 0 clashes.
+NOT physics-tested: press forces, clutch grip (4 studs at the head against 8+ elsewhere), links crossing the ledge, the flag pawl.
+Sampling lesson: 0.5 s steps missed two collisions during the fast table tilt; use <= 0.08 s there.
+Still delivered ready-made: brick with its three pins, device with folded and clamped cable, floor-sensor and hook modules (their joints
+need redesign first, see below), restocking of all parts trains.
+LDraw 2303 (Ubuntu package) lacks 38340: no clash geometry for the bogie wheels, `filmS.py` draws a stand-in.
 
 ### Robots from single parts (2026-12-23)
-Goal set by the user: the line builds the robots from individual parts. 118 parts per robot, 14 modules. Only the track unit (88 of
-118 parts) is built on the line; motor kit, sensor kit, floor-sensor module and hook module arrive ready-made: stations needed.
+Goal set by the user: the line builds the robots from individual parts. 118 parts per robot, 14 modules. Track units (88 of
+118 parts) and the stacking of the two shoulder kits happen on the line; floor-sensor and hook modules arrive ready-made.
 Joint problems found (geometry only, not physics-tested), to fix before designing stations: builder has no tool on its motor;
 hook arm axles sit in ROUND holes of the 32278 beam, so the hook is not driven; floor sensor hangs on one frictionless 3749
 pin; hook motor held by a four-pin parallelogram; foot beam on ONE pin, so the body can rock on its tracks; idler axles have
