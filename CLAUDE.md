@@ -60,6 +60,8 @@ Python in `src/`; nothing important lives outside this repo except the public LD
   sprocket side, so a new link pushed in from outside snaps its clips onto the bar of the link ahead.
 - Physics checks (MuJoCo 4, `pip install mujoco`, render with `MUJOCO_GL=egl`): `sim/sync_sim.py MODE OUT.npz` (drive
   test, MODE sync|single; results `sim/s_sync.png`, `sim/s_single.png`), `sim/close_sim*.py` (closing-step tests).
+- Robot BOM: `bom.py` (hierarchical BOM of builder and tug down to single parts, checked against the 3D models; works without
+  the LDraw library), `bom_sheet.py` (workbook `bom/robot_bom.xlsx`), `sim/robot_joints.py` (which part holds which).
 - Previews: `prev3.py` (final line), `prevT.py` (unit line), `prevC.py` (chain station) + `*_post.py` (captions, ffmpeg).
   Example: `python3 prevC.py OUT 246 0 123 & python3 prevC.py OUT 246 123 246; python3 prevC_post.py OUT out.mp4 6`.
 - Other files (`bridge*`, `bscene.py`, `sfm.py`, `film*.py`, `fem*.py`, …) belong to the user's earlier bridge/film
@@ -82,6 +84,14 @@ Rejected (tested): fork swinging link 0 out (impossible, 12 deg limit), point pu
 into the unopened gap (>= 6 LDU overlap). Next: the mechanism - a guide shoe/channel that bends the head region out and
 back (one motion), and a gripper/pusher that carries link 34 on its tilted path (insert, hook, swing). Also open: move the
 slot (K_SLOT 20 -> 16, queue/belt follow), positive feed pusher (belt friction ~0.05 N is too weak to snap a link).
+
+### Robots from single parts (2026-12-23)
+Goal set by the user: the line builds the robots from individual parts. 118 parts per robot, 14 modules. Only the track unit (88 of
+118 parts) is built on the line; motor kit, sensor kit, floor-sensor module and hook module arrive ready-made: stations needed.
+Joint problems found (geometry only, not physics-tested), to fix before designing stations: builder has no tool on its motor;
+hook arm axles sit in ROUND holes of the 32278 beam, so the hook is not driven; floor sensor hangs on one frictionless 3749
+pin; hook motor held by a four-pin parallelogram; foot beam on ONE pin, so the body can rock on its tracks; idler axles have
+no stop. `lcheck.py` accepts an axle in a round hole as a valid fit: it does not prove that a drive is transmitted.
 
 ### Earlier status (2026-11-21)
 Done and clash-checked over the cycle (both sides): final assembly line (builder + tug), track-unit line with five
