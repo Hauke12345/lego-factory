@@ -126,6 +126,7 @@ def run(P, verbose=True):
             if r is None: continue
             key = tuple(sorted((i, jf)))
             conns.setdefault(key, []).append(r)
+            rep.setdefault('joints', []).append((P[i]['name'], P[jf]['name'], r[0], (mid(cm) if r[0] == 'stud' else mid(cf)), cm['u']))     # male, female, kind, point, axis
             if r[0] in ('pin', 'axle-free', 'axle-lock', 'stud'):
                 axes.setdefault(key, []).append((cm['o'], cm['u'], cm['L']))
     # clips gripping bars (handles, bar parts): SNAP_CLP on one part, an R4 male cylinder on the other

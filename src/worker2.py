@@ -59,6 +59,7 @@ def track_path(nlinks=34):
             s -= ln
     return at, pitch, per
 
+BRACE = np.array([[0, -1, 0, 0], [-1, 0, 0, 0], [0, 0, -1, 60], [0, 0, 0, 1.0]])       # 32140 with its corner at 0, long leg to +z, short leg up
 def build(st=None, M0=np.eye(4), tag='w', body='worker', P=None, gun=True, track_phase=0.0, arm=np.radians(70), modules=None):
     st = st or {}
     mods = modules or {'core', 'trackL', 'trackR', 'head', 'gunarm', 'toolarm'}
@@ -77,6 +78,10 @@ def build(st=None, M0=np.eye(4), tag='w', body='worker', P=None, gun=True, track
         a(f'tk{s}_pin', '2780', BLK, T(60*sx, yh, 0))
         a(f'tk{s}_hbeam', '40490', DBG, T(90*sx, Y_ID, 0) @ ux([0, 0, 1]))
         a(f'tk{s}_pin2', '2780', BLK, T(80*sx, Y_ID, 0))
+        # brace: 2x4 L outside the foot beam, inside the chain loop. One pin alone lets the body rock on its tracks (sim/rigid.py)
+        a(f'tk{s}_brace', '32140', LBG, T(110*sx, Y_ID, 0) @ BRACE)
+        a(f'tk{s}_brpL', '6558', BLK, T(90*sx, Y_ID - 20, 0))
+        for z in (20, 40): a(f'tk{s}_brp{z}', '2780', BLK, T(100*sx, Y_ID, z))
         a(f'tk{s}_drv_ax', '3706', BLK, T(100*sx, Y_OUT, 0))              # x 40..160 into the hub output
         for z in (-Z_ID, Z_ID): a(f'tk{s}_id_ax{z}', '3705', BLK, T(120*sx, Y_ID, z))
         for (y, z, nm) in ((Y_OUT, 0, 'drv'), (Y_ID, -Z_ID, 'idf'), (Y_ID, Z_ID, 'idb')):

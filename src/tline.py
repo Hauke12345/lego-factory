@@ -35,7 +35,9 @@ def s_S(z): return ZS0 - z
 SUP_PUSH = {'pin': (20, 570), 'vbeam': (-20, 570), 'hbeam': (-160, 570), 'axles': (-100, 590), 'driveset': (-140, 590)}
 RCS = 60
 H_PUSH = (-90, 370)                               # handover (B-type pusher, pushes +z; long-stroke crank)
-def e_sup(stage, theta): return float(np.clip(asm2.face_z(theta, SUP_PUSH[stage][1], RCS) - (SUP_PUSH[stage][1] - 190), 0, tunit.TRS))
+TR_LONG = {'pin': 108.0, 'vbeam': 108.0, 'hbeam': 108.0}       # these tools stand 60 .. 82 deep: pulled back far enough for the finished chain to pass
+def trs(stage): return TR_LONG.get(stage, tunit.TRS)
+def e_sup(stage, theta): return float(np.clip(asm2.face_z(theta, SUP_PUSH[stage][1], RCS) - (SUP_PUSH[stage][1] - 190), 0, trs(stage)))
 def e_hand(theta): return float(np.clip(tunit.TRH - (asm2.face_z(theta, H_PUSH[1], RCS) - (H_PUSH[1] - 190)), 0, tunit.TRH))
 
 MIR = np.diag([1.0, 1.0, -1.0, 1.0])
@@ -108,7 +110,7 @@ def build_side(side, st):
     # ---- supply train
     for k, stage in enumerate(tunit.STAGES):
         z = ZK[k] + st['train_dz']; s = s_S(z)
-        e = st['ce'] if st['cur'] == stage else tunit.TRS
+        e = st['ce'] if st['cur'] == stage else trs(stage)
         def sbld(sx0, stage=stage, e=e):
             n0 = len(P); tunit.SUPPLY[stage](sx0, e, body=f'swag{side}{k}', pb=f'splung{side}{k}')
             if side == 'B': _mirror_new(n0)

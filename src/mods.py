@@ -14,14 +14,14 @@ EYE_POS = (20.0, -31.0, -102.0)                            # in front of the che
 
 def eye_bracket(a, sx=1):
     """belly sensor carried by the right track unit: L-liftarm on the outside of the track beam (holes y -51, -31),
-    reaching forward to an axle pin into a Technic brick, which carries a 2x4 plate; the sensor's back sits on the plate."""
+    reaching forward to a 2L axle into a Technic brick with a cross hole, which carries a 2x4 plate; the sensor's back sits on the plate."""
     # L-liftarm 32140: long leg local z (axle end at 0 .. corner at 60), short leg local x to (20, 0, 60); holes along local y
     # placed with the corner at (90, -51, 0), short leg down to y -31, long leg forward to its axle end at z -60
     Lm = np.eye(4); Lm[:3, 0] = (0, 1, 0); Lm[:3, 1] = (-1, 0, 0); Lm[:3, 2] = (0, 0, 1)
     a('eb_L', '32140', DBG, T(90, -51, -60) @ Lm)
-    for y in (-51, -31): a(f'eb_pin{y}', '2780', BLK, T(80, y, 0))
-    a('eb_axp', '3749', BLK, T(80, -51, -60))
-    a('eb_brick', '3700', DBG, T(70, -51, -70) @ col3((0, 1, 0), (0, 0, 1), (1, 0, 0)))
+    a('eb_pin-51', '2780', BLK, T(80, -51, 0))                              # its lower hole takes the track brace's long pin (worker2)
+    a('eb_axp', '32062', BLK, T(80, -51, -60))                              # 2L axle in two cross holes: the bracket cannot tip
+    a('eb_brick', '32064b', DBG, T(70, -51, -70) @ col3((0, 1, 0), (0, 0, 1), (1, 0, 0)))
     a('eb_plate', '3020', DBG, T(40, -51, -78) @ col3((1, 0, 0), (0, 0, 1), (0, -1, 0)))
     a('eye', '26912', WHT, T(*EYE_POS) @ EYE_ROT)
     # cable clamp: a 1x8 brick column (+2 plates) standing on the plate, two 2x4 plates across the folded cable
@@ -147,12 +147,18 @@ def shook_module(a, add_cable=None, hook=SH_UP, body_hook='hook'):
     for y in (-371, -411):
         a(f'sk_beam{y}', '32524', DBG, T(-90, y, 60) @ R('z', 90))                 # 7L, holes along x at z 0 .. 120
         for z in (0, 120): a(f'sk_bpin{y}_{z}', '2780', BLK, T(-80, y, z))
+    # 3x5 L across both beams: without it beams, brick and motor are a four-pin parallelogram and the motor sags (sim/rigid.py)
+    a('sk_brace', '32526', DBG, T(-110, -411, 100) @ col3((0, 1, 0), (1, 0, 0), (0, 0, -1)))
+    for y, z in ((-411, 20), (-411, 80), (-371, 20)): a(f'sk_brp{y}_{z}', '2780', BLK, T(-100, y, z))
     MM = np.eye(4); MM[:3, :3] = np.column_stack([[0, -1, 0], [0, 0, 1], [-1, 0, 0]])
     a('sk_motor', '26913', WHT, T(SH_DX, 0, 0) @ T(0, 0, 64 + DZ) @ R('y', 180) @ T(0, 0, -64) @ T(0, SH_Y, 30) @ MM)
     a('sk_axle', '3705', BLK, T(-104 + SH_DX + 10, SH_Y, SH_Z), body_hook)            # 4L: 16 in the output, through the arm
     A = T(0, SH_Y, SH_Z) @ R('x', hook)
     AR = col3((0, -1, 0), (1, 0, 0), (0, 0, 1))                                      # beam length along +z, holes along x
     a('sk_arm', '32278', RED, A @ T(-114, 0, SH_ARM/2) @ AR, body_hook)
+    # the 15L beam has round holes only: a 2L beam with a cross hole at each axle, pinned to the arm, carries the turning force
+    a('sk_lev0', '60483', YEL, A @ T(-134, 0, 0) @ AR, body_hook); a('sk_levp0', '2780', BLK, A @ T(-124, 0, 20), body_hook)
+    a('sk_lev1', '60483', YEL, A @ T(-94, 0, SH_ARM) @ R('x', 180) @ AR, body_hook); a('sk_levp1', '2780', BLK, A @ T(-104, 0, SH_ARM - 20), body_hook)
     a('sk_cross', '44294', BLK, A @ T(-54, 0, SH_ARM), body_hook)                    # 7L axle across to the robot's centre line
     a('sk_block', '6536', DBG, A @ T(0, 0, SH_ARM) @ col3((1, 0, 0), (0, 0, 1), (0, -1, 0)), body_hook)
     a('sk_peg', '6558', BLK, A @ T(0, 20, SH_ARM + 20) @ R('z', 90), body_hook)

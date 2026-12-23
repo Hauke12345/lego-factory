@@ -23,7 +23,7 @@ lcheck.RESTING.update({'bwag': 'rolls on the rails', 'swag': 'rolls on the rails
                        'part': 'held by the supply tooling'})
 
 STAGES = ['pin', 'vbeam', 'hbeam', 'axles', 'driveset']
-_GROUPS = {'pin': ('_pin',), 'vbeam': ('_vbeam',), 'hbeam': ('_hbeam', '_pin2'), 'axles': ('_drv_ax', '_id_ax'),
+_GROUPS = {'pin': ('_pin',), 'vbeam': ('_vbeam',), 'hbeam': ('_hbeam', '_pin2', '_brace', '_brp'), 'axles': ('_drv_ax', '_id_ax'),
            'driveset': ('_spr_', '_link')}
 def unit_parts(Mu, stages, tag='u', body='unit', chain=None):
     """the unit's parts for the given stages, robot frame mapped by Mu. chain: list of link matrices (robot frame) if threading."""
