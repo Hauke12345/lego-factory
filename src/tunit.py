@@ -23,7 +23,7 @@ lcheck.RESTING.update({'bwag': 'rolls on the rails', 'swag': 'rolls on the rails
                        'part': 'held by the supply tooling'})
 
 STAGES = ['vbeam', 'tee', 'hbeam', 'axles', 'driveset']
-_GROUPS = {'vbeam': ('_vbeam', '_pin'), 'tee': ('_tee', '_tpin'), 'hbeam': ('_hbeam', '_hpin'), 'axles': ('_drv_ax', '_id_ax'),
+_GROUPS = {'vbeam': ('_vbeam', '_pin', '_drv_ax'), 'tee': ('_tee', '_tpin'), 'hbeam': ('_hbeam', '_hpin'), 'axles': ('_id_ax',),
            'driveset': ('_spr_', '_link')}
 def unit_parts(Mu, stages, tag='u', body='unit', chain=None):
     """the unit's parts for the given stages, robot frame mapped by Mu. chain: list of link matrices (robot frame) if threading."""
@@ -107,14 +107,19 @@ def wall_holes(sx, name, pts, body='swag', zs=(250, 310)):
             add(f'{name}_w{z}_{k}', '3703', YEL, T(xc, y - 24, z), body); y -= 24; k += 1
 
 def supply_vbeam(sx, e, body='swag', pb='splung'):
-    n = 'sp0'; supply_base(sx, n, body)
-    wall_holes(sx, n, [(40, Y0), (-60, Y0)], body)
+    """upright beam with the hub pin, and the drive axle: its outer end sits 20 deep in a round hole, a coaxial rod end to end behind it
+    (the axle has to go on first: once the T-beam and the foot beam stand out, the unit could not drive past it any more)."""
+    n = 'sp0'; supply_base(sx, n, body); wall_holes(sx, n, [(40, Y0), (-60, Y0), (-100, Y0)], body, zs=(290, 310))
     f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
     for dx in (40, -60):
         f(f'pl{dx}', '50451', BLK, T(sx + dx, Y0, 222 + e) @ ROTZ)                         # tip 62
         f(f'pad{dx}', '32123a', RED, T(sx + dx, Y0, 85 + e))
         for z in (355, 385): f(f'yb{dx}_{z}', '32123a', YEL, T(sx + dx, Y0, z + e))
-    f('yoke', '32524', RED, T(sx - 20, Y0, 370 + e) @ BEAMX)                               # 7L: sx-80 .. sx+40
+    f('sleeve', '32523', DBG, T(sx - 80, Y0, 150 + e) @ BEAMX)                             # 3L: holes sx-100 (axle), sx-80, sx-60 (plunger)
+    for z in (135, 165): f(f'slb{z}', '32123a', YEL, T(sx - 60, Y0, z + e))
+    f('pc', '3708', BLK, T(sx - 100, Y0, 280 + e) @ ROTZ); f('pcb', '32123a', YEL, T(sx - 100, Y0, 165 + e))       # 160 .. 400
+    for z in (355, 385): f(f'yb-100_{z}', '32123a', YEL, T(sx - 100, Y0, z + e))
+    f('yoke', '40490', RED, T(sx - 40, Y0, 370 + e) @ BEAMX)                               # 9L: sx-120 .. sx+40
 
 def supply_tee(sx, e, body='swag', pb='splung'):
     """T-beam with its two pins: a second T on two rods is the tool; two short axles through its crossbar enter the free holes of the part."""

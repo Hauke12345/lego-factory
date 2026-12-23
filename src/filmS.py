@@ -17,6 +17,7 @@ SHOTS = {
  'toolt':    (35.0, 41.0, 6.5, (RXs - 1000, -760, 420), (RXs - 900, -640, -420), (RXs - 40, -400, 90), (RXs - 60, -360, 60), 40, 1300),
  'placer':   (0.0, 17.55, 12.0, (-1250, -640, -1050), (-1350, -560, -800), (-130, -215, -230), (-130, -215, -400), 38, 1900),
  'lifter':   (0.0, 9.19, 7.5, (-1350, -680, -1000), (-1450, -620, -1050), (-130, -225, -260), (-130, -230, -470), 38, 1900),
+ 'wall':     (0.0, 65.9, 19.0, (-1330, -780, -230), (-1280, -660, -170), (-60, -180, -810), (-70, -170, -780), 32, 2600),
  'family':   (0.0, 7.0, 7.0, (-900, -640, -1900), (800, -560, -1950), (-20, -230, 0), (30, -230, 0), 31, 2300),
  'press':    (18.7, 32.2, 9.0, K(700, -760, 760), K(620, -640, 700), K(130, -230, 90), K(130, -270, 100), 40, 1500),
  'transfer': (11.75, 16.9, 5.0, K(560, -620, 700), K(520, -640, 800), K(110, -270, 70), K(60, -270, 130), 40, 1500),
@@ -62,7 +63,7 @@ def family(t):
         a0, a1 = A[kind]; g = w(.3 + .5*k, 2.0 + .5*k) - w(3.6 + .4*k, 5.2 + .4*k)
         variants.robot(kind, asm2.T(x, variants.ground(0.0), 40), a0 + (a1 - a0)*g, 0.0, tag=kind)
     return P
-SCENE = {'family': lambda t: family(t), 'placer': lambda t: __import__('variants').build('placer', min(t, 17.55)), 'lifter': lambda t: __import__('variants').build('lifter', min(t, 9.19))}
+SCENE = {'wall': lambda t: __import__('site_wall').build(min(t, 65.89)), 'family': lambda t: family(t), 'placer': lambda t: __import__('variants').build('placer', min(t, 17.55)), 'lifter': lambda t: __import__('variants').build('lifter', min(t, 9.19))}
 def parts(shot, f):
     ctr = np.array(SHOTS[shot][5]); R = SHOTS[shot][8]; out = {}
     for p in (SCENE[shot](tnow(shot, f)) if shot in SCENE else line3.build(line3.cycle(tnow(shot, f)/41, CFG.get(shot, 'builder')))):

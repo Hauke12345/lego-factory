@@ -133,6 +133,7 @@ def pusher(side, theta, XM=XM, ZM=ZM, tag='', riser=True, rc=40):
     for p in _cell_pusher(theta, rc):
         if p['name'] == 'pb_riser' and not riser: continue
         b = p['body'] if p['body'] == 'frame' else p['body'] + tag + side
+        if b.startswith('pusher'): lcheck.RESTING.setdefault(b, 'slides on the ledge')
         add(f"ps{tag}{side}_{p['name']}", p['part'], p['col'], Mt @ p['M'], b)
     # two brick layers + a plate under the lifted mechanism
     Mb = T(XM, 0, ZM) if side == 'A' else T(XM, 0, 0) @ R('y', 180) @ T(-XM, 0, 0) @ T(XM, 0, ZM)
