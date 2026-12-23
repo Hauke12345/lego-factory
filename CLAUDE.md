@@ -69,7 +69,8 @@ Python in `src/`; nothing important lives outside this repo except the public LD
   U-shaped siding lane G instead of lane E, own tool wagon `carrier()`; the arm is built level, `arms.FIT`). Test one step alone like
   `/work/t_arm.py`: module parts so far + `supply(step, e, ...)` at e = 98, 40, 14, 4, 0.
 - Robot family: `arms.py` (level parallel-link arm: `arm(add, 'place'|'fork', a)`, `angle_for(y)`), `variants.py` (robots builder, tug, placer,
-  lifter on one chassis + two working scenes), `site_wall.py` (placer lays a wall from bricks brought by train). Run each file for its check.
+  lifter on one chassis + two working scenes), `site_wall.py` (placer lays a wall from bricks brought by train), `site_wagon.py` (placer
+  builds the brick wall of a supply wagon of the track-unit line: first step of robots building the factory). Run each file for its check.
 - Checks: `sweep_box.py CFG x0 x1 z0 z1 t ...` (one plan box of the full line, ~2 s per time point), `nightly.sh OUT OFFSET [region ...]` (all
   regions every 0.2 s on a frozen copy of src/), `sim/rigid.py builder|tug|placer|lifter` (is anything loose? is the drive real?),
   `sim/balance.py` (tipping margins, assumed weights for hub/motor/sensor).
