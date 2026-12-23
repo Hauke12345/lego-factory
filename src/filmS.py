@@ -154,7 +154,9 @@ def look(sc, shot):
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes.get('Background') or w.node_tree.nodes.new('ShaderNodeBackground')
     bg.inputs['Color'].default_value = (.72, .80, .92, 1); bg.inputs['Strength'].default_value = .4
     cam = bl(SHOTS[shot][3]); d = cam - ctr; side = mathutils.Vector((-d.y, d.x, 0)).normalized()
-    for nm, off, size, en, col in (('key', d*0.5 + side*.55 + mathutils.Vector((0, 0, .9)), .6, 5.5, (1, .95, .88)), ('rim', -d*.9 - side*.5 + mathutils.Vector((0, 0, .9)), .5, 2.5, (.85, .92, 1))):
+    if shot == 'over':                                                    # the whole factory: sun instead of studio lamps (they would stand in the scene)
+        l = bpy.data.lights.new('sun', 'SUN'); l.energy = 2.6; l.angle = .12; l.color = (1, .95, .88); o = bpy.data.objects.new('sun', l); o.rotation_euler = (.75, .25, .6); sc.collection.objects.link(o)
+    for nm, off, size, en, col in () if shot == 'over' else (('key', d*0.5 + side*.55 + mathutils.Vector((0, 0, .9)), .6, 5.5, (1, .95, .88)), ('rim', -d*.9 - side*.5 + mathutils.Vector((0, 0, .9)), .5, 2.5, (.85, .92, 1))):
         l = bpy.data.lights.new(nm, 'AREA'); l.size = size; l.energy = en; l.color = col
         o = bpy.data.objects.new(nm, l); o.location = ctr + off; o.rotation_euler = (ctr + mathutils.Vector((0, 0, .08)) - o.location).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o)
     for mt in bpy.data.materials:
