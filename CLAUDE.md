@@ -169,6 +169,15 @@ Factory -> robots: all four robots are made from single parts (see Status). Robo
 Missing, by size: parts pushed on sideways in wagons and machines (2925; a general push station fed by nests, like the unit line, is the natural next step), tiles (2017, no stud to
 grip), stacked parts on wagons and machines, brick structures above ten bricks (683), baseplates (146), filling the nests of the parts trains, cables.
 
+`python3 layer_all.py` runs the bricklayer's planner over all 471 brick structures on the ground: 6545 parts can be planned, 13 hours for one machine (7 s a part, moving
+house not included; the gantry needs free ground of 1100 LDU across, so it has to come before the line's own tracks).
+
+**Next: leg press.** 148 equal wheel legs (Technic brick 3701, two pins, L-beam 32140, bogie wheel 38340; `rails.wagon_wheels`) are 740 parts, the most frequent module. Plan: pin press
+(`pinst.py`) puts the two pins into the brick; then one vertical ram (`kitst.tower / ram / drive`) over a train, everything stacked in a cell of the wagon itself: wheel lies there with
+its pin up, a peg (4274) in the free hole at x -20 picks the L-beam and presses it on the wheel, the same peg picks the brick with its pins down and presses it on the L-beam. The pressed
+joints hold better than the peg, so it comes off by itself and the finished leg rides away. Levels: wheel on tile -100, L top -136, brick top -156. Open: nests that hold L-beam and brick
+within 0.8 mm (their edges are not on the stud grid once they lie on their side).
+
 ### Bricklayer (`src/layer.py`, `sim/layer_check.py`)
 Gantry on two tracks (centres z +-400), parts train on a third lane inside (z 240), site z -290 .. 130. Three hubs, no cable: side cars drive a pinion on a ground rack
 (3743 on 32 LDU) through 40:24, the upright hub on the carriage drives across (8T on the rack of the rear beam) and the ram (24T on 18942). Racks: 8 LDU a tooth.
