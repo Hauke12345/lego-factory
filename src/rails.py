@@ -7,10 +7,10 @@ import numpy as np
 import asm2, lcheck
 from asm2 import T, R, col3, add, LBG, DBG, BLK, WHT, RED, YEL, BLU, ORG
 
-RC = 802.26                       # centre-line radius of the R40 curve (fitted to the 53400 rails)
+RC = 800.0                         # centre-line radius of the R40 curve (as in 53400c04: four pieces make 90 deg; rails at 750 and 850)
 SEG = 320.0                       # straight piece length
 ARC = np.radians(22.5)            # one curve piece
-Y_TRK = -16                       # track origin (sleeper top); its underside rests on a carpet of smooth tiles (curved track can't lock onto studs)
+Y_TRK = -16                       # track origin (sleeper top); its underside rests on 1x1 and jumper plates
 RAIL_TOP = -32
 
 def frame(p, h, y=0.0):
@@ -141,11 +141,47 @@ def jumpers(lane, taken):
             add(f'jp_{n}_{i}', part_, DBG, T(q[0], -8, q[1]) @ (R('y', 90) if oz and not ox else np.eye(4)), 'frame')
         done |= (np.abs((pts - c) @ h) < SEG/2 + 1) & (np.abs((pts - c) @ w) < 5)
     return pts[~done]
+_PADS = {}
+def pad_spots(part, M):
+    """where a 1x1 plate on the baseplate's grid carries this piece of track: its stud finds room in the hollow underside, its top touches a rib.
+    Offsets (dx, dz, u, w) from the piece's centre (plan) and in its own frame; tested with the clash checker, kept in pads.json"""
+    import json, os
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pads.json')
+    if not _PADS and os.path.exists(f): _PADS.update(json.load(open(f)))
+    x, z = M[0, 3], M[2, 3]; k = f'{part}:{round((x - 10) % 20, 1) % 20:.1f}:{round(z % 20, 1) % 20:.1f}:{round(np.degrees(np.arctan2(M[2, 0], M[0, 0])), 2) % 360:.2f}'
+    if k not in _PADS:
+        keep = list(asm2.P); out = []; I = np.linalg.inv(M); c = dict(name='t', part=part, col=0, M=M, body='t')
+        def hit(px, pz, y):
+            asm2.P[:] = [c, dict(name='p', part='3024', col=0, M=T(px, y, pz), body='p')]; return bool(lcheck.run(asm2.P, verbose=False)['clashes'])
+        for px in np.arange(20*np.floor((x - 200)/20) + 10, x + 200, 20):
+            for pz in np.arange(20*np.floor((z - 200)/20), z + 200, 20):
+                u, _, w, _ = I @ np.array([px, 0, pz, 1])
+                if abs(u) < 160 and abs(w) < 78 and not hit(px, pz, -8.0) and hit(px, pz, -9.5): out.append([round(px - x, 2), round(pz - z, 2), round(u, 1), round(w, 1)])
+        asm2.P[:] = keep; _PADS[k] = out; json.dump(_PADS, open(f, 'w'))
+    return _PADS[k]
+def pads(lane, taken, pts):
+    """six 1x1 plates under each piece that is not on the grid (all curves): they only carry it, the straights at its ends hold it. Returns the points that still need tiles."""
+    P = path(lane); done = np.zeros(len(pts), bool)
+    for n, part, M in P.pieces('trk' + lane):
+        c = M[[0, 2], 3]; near = np.hypot(*(pts - c).T) < SEG/2 - 5
+        if near.sum() < 5: continue
+        ok = []
+        for u0, w0 in ((-130, -55), (-130, 55), (130, -55), (130, 55), (0, -55), (0, 55)):
+            for dx, dz, u, w in sorted(pad_spots(part, M), key=lambda q: abs(q[2] - u0) + abs(q[3] - w0)):
+                x, z = round(c[0] + dx), round(c[1] + dz)
+                if abs(u - u0) > 60 or w*w0 < 0 or abs(w) < 25: continue
+                if (x, z) in JUMP or (80.0*np.floor((x + 40)/80), 40.0*np.floor((z + 30)/40) - 10) in taken: continue
+                ok.append((x, z)); JUMP.add((x, z)); break
+        if len(ok) < 4: JUMP.difference_update(ok); continue
+        for i, (x, z) in enumerate(ok): add(f'pad_{n}_{i}', '3024', DBG, T(x, -8, z), 'frame')
+        h = M[[0, 2], 0]; done |= np.abs((pts - c) @ h) < SEG/2 + 4 if part == '53401' else np.hypot(*(pts - c).T) < SEG/2 + 4
+    return pts[~done]
 def tiles(lane, taken):
-    """smooth 2x4 tiles under the curves (on the baseplate stud grid: x centres = 0 mod 80... z centres = 10 mod 20); straights: jumpers()."""
+    """supports of the track (8 LDU over the baseplates): jumpers() under straights on the grid, pads() under the rest; smooth 2x4 tiles only where neither finds room."""
     P = path(lane)
     if not taken: JUMP.clear(); taken.add('jumpers')                                       # a new scene
     pts = jumpers(lane, taken)
+    if len(pts) >= 3: pts = pads(lane, taken, pts)
     if len(pts) < 3: return
     from scipy.spatial import cKDTree
     tr = cKDTree(pts)

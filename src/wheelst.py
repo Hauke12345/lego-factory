@@ -102,7 +102,7 @@ XT = 340.0                                      # centre of the first elevated t
 def viaduct(n=2):
     for i in range(n):
         x = XT + 320*i; add(f'vt{i}', '53401', DBG, T(x, rails.Y_TRK - UP, 0))
-        for j, dx in enumerate((-120, 0) if i < n - 1 else (-120, 0, 140)):
+        for j, dx in enumerate((-120, 0) if i < n - 1 else (-120, 0, 120)):
             for z in (-40, 40):
                 for k in range(3): add(f'vp{i}{j}{k}{z}', '3001', LBG if (k + j) % 2 else DBG, T(x + dx, -24*(k + 1), z))
                 if i or j: add(f'vp{i}{j}3{z}', '3001', LBG if (3 + j) % 2 else DBG, T(x + dx, -96, z))
@@ -117,6 +117,25 @@ def ground(x0=-1760.0, x1=960.0):
         for i in range(int((x1 - x0)/320) + 1): trk(f'S{s}{i}', x0 + 320.0*i, ZL*s)
     for ix in range(int(np.floor((x0 - 100)/640 + .5)), int(np.floor((x1 + 100)/640 + .5)) + 1):
         for iz in (-1, 0, 1): add(f'bp{ix}_{iz}', '3811', 74 if abs(iz) else LBG, T(640.0*ix, 0, 640.0*iz))
+def ramp(x0=None, n=11, r0=0):
+    """from the elevated track down to the ground: one plate a straight (2.5 %), a pillar under every joint. x0: x of the first joint"""
+    x0 = XT + 160 + 320 if x0 is None else x0; a = np.degrees(np.arcsin(8/320.0))
+    for i in range(n):
+        xc = x0 + 320*np.cos(np.radians(a))*(i + .5); y = rails.Y_TRK - UP + 8*(i + .5); add(f'rt{i}', '53401', DBG, T(xc, y, 0) @ R('z', a))
+        xj = x0 + 320*i; h = UP - 8*i                                                           # support of the joint at xj: h/8 plates high plus the usual one
+        if i == 0: continue
+        for z in (-40, 40):
+            y = 0.0; k = 0
+            while h + 8 + y > 24 + 8 - 1e-6: y -= 24; add(f'rp{i}_{z}_{k}', '3001', LBG if k % 2 else DBG, T(xj, y, z)); k += 1
+            while h + y > 1e-6: y -= 8; add(f'rp{i}_{z}_{k}', '3020', LBG if k % 2 else DBG, T(xj, y, z)); k += 1
+            add(f'rp{i}_{z}_t', '3070b', DBG, T(xj - 30, y - 8, z + (10 if z > 0 else -10)))       # carries the upper piece; the next one hangs on its joint
+def rail_y(x, x0=None, n=11):
+    """world height the wagon has come down by at x"""
+    x0 = XT + 160 + 320 if x0 is None else x0; return float(np.clip((x - x0)/320*8, 0, 8*n))
+def on_ramp(c, x0=None):
+    """frame of a wagon (origin: on the ground track at its centre) with its axles over x = c -+80"""
+    a, b = rail_y(c - rails.WAX, x0), rail_y(c + rails.WAX, x0); th = np.degrees(np.arctan2(b - a, 2*rails.WAX))
+    return T(c, -UP + (a + b)/2 - 32, 0) @ R('z', th) @ T(0, 32, 0)
 REACH = 520.0                                   # loco centre -> tip of its nose
 def push_loco(x):
     """x: tip of the nose"""

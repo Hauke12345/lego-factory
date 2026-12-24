@@ -104,7 +104,6 @@ the parts train's loco while empty (`T_ON`/`T_OFF`); new parts appear on the sup
 Lessons: 0.5 s steps miss collisions (table tilt, wagons passing parked tools): use 0.2 s or less for a final check. An axle in a round hole
 counts as a valid fit in `lcheck.py`; only `rigid.py` tells whether a drive is transmitted. The unit grows outwards while it moves along the
 supply train, so every parked tool must stand clear of what is already on the unit (that is why the drive axle goes on with the upright beam and the axles are short: ends at |x| 143/147, chain waiting at 149).
-LDraw 2303 (Ubuntu package) lacks 38340: no clash geometry for the bogie wheels, `filmS.py` draws a stand-in.
 
 ### Earlier status (2026-11-21)
 Done and clash-checked over the cycle (both sides): final assembly line (builder + tug), track-unit line with five
@@ -160,23 +159,33 @@ OPEN: the wagons of the tool press, arm press, tool station and the kit fork hav
 Tails of parked tools: everything that sticks out behind a supply wagon passes all pushers further out when the train backs off (rest front of a pusher: ZM - 70). Two tools
 did brush them; now ZM 590 (S0-S3) and 610 (S4-S7) with contact axles. Check the back-off phase in 0.25 s steps after any change there.
 
-### Self-replication: where we stand (2026-12-24, `src/closure.py`)
-`python3 closure.py` sorts every part of the line by how it could be put in place. 16265 parts: 11310 can be put down from above, 2925 are pushed on along an axis, 1000 chain
-links / bands / cables, 143 bought pieces (hub, motor, magnets). Floor tiles under straight track are gone (`rails.jumpers`: four jumper plates per straight), curves still have them.
-Factory -> robots: all four robots are made from single parts (see Status). Robots -> factory, today:
-1. **Bricklayer** (`layer.py`, below): 6646 parts = 41 % (everything on the ground, with studs, up to ten bricks high).
-2. **Brick press** for wagon walls (`site_wagon.py`): first of about 1960 stacked parts on wagons and machines.
-Missing, by size: parts pushed on sideways in wagons and machines (2925; a general push station fed by nests, like the unit line, is the natural next step), tiles (2017, no stud to
-grip), stacked parts on wagons and machines, brick structures above ten bricks (683), baseplates (146), filling the nests of the parts trains, cables.
+### Self-replication: where we stand (2026-12-25, `src/closure.py`)
+`python3 closure.py` sorts every part of the line by how it could be put in place. 14998 parts: 10005 can be put down from above, 3073 are pushed on along an axis, 1000 chain
+links / bands / cables, 143 bought pieces (hub, motor, magnets), 147 baseplates. Factory -> robots: all four robots are made from single parts (see Status). Robots -> factory, today:
+1. **Bricklayer** (`layer.py`, below): 7011 parts (everything on the ground, with studs, up to ten bricks high).
+2. **Wagon undercarriages** (below): 962 parts, 37 wagons. With 1: 53 % of all parts.
+3. **Brick press** for wagon walls (`site_wagon.py`): shown for one wall; 2112 parts are stacked on wagons and machines.
+Missing, by size: parts pushed on sideways in the tools on the wagons and in the pushers (about 2300: the pattern of the wheel station, tools on trains and two pushers, should do for
+them), stacked parts on machines, brick structures above ten bricks (683, up to 560 LDU), tiles (199, no stud to grip), baseplates, couplers under the wagons (pressed on from below?),
+filling the nests of the parts trains, cables.
+`python3 layer_all.py` runs the bricklayer's planner over all brick structures on the ground (13 hours for one machine, 7 s a part, moving house not included; the gantry needs free ground
+of 1100 LDU across, so it has to come before the line's own tracks).
 
-`python3 layer_all.py` runs the bricklayer's planner over all 471 brick structures on the ground: 6545 parts can be planned, 13 hours for one machine (7 s a part, moving
-house not included; the gantry needs free ground of 1100 LDU across, so it has to come before the line's own tracks).
+**Track** (`rails.py`): the R40 curve has a centre radius of exactly 800 (an earlier fit said 802.26 and put everything behind a curve off the grid). Straights click onto four jumper
+plates (`jumpers`), curves lie on six 1x1 plates whose studs find room in the hollow underside (`pads`, spots found with the clash checker and kept in `pads.json`; delete it after changing a lane).
+No floor tiles any more.
 
-**Next: leg press.** 148 equal wheel legs (Technic brick 3701, two pins, L-beam 32140, bogie wheel 38340; `rails.wagon_wheels`) are 740 parts, the most frequent module. Plan: pin press
-(`pinst.py`) puts the two pins into the brick; then one vertical ram (`kitst.tower / ram / drive`) over a train, everything stacked in a cell of the wagon itself: wheel lies there with
-its pin up, a peg (4274) in the free hole at x -20 picks the L-beam and presses it on the wheel, the same peg picks the brick with its pins down and presses it on the L-beam. The pressed
-joints hold better than the peg, so it comes off by itself and the finished leg rides away. Levels: wheel on tile -100, L top -136, brick top -156. Open: nests that hold L-beam and brick
-within 0.8 mm (their edges are not on the stud grid once they lie on their side).
+### New wagons (2026-12-25, `layer_wagon.py`, `wheelst.py`)
+`rails.wheel_parts` is the one undercarriage all wagons have: plate 4x6, four Technic bricks 1x4, plate 6x16 on top (laid from above); per corner two smooth pins, an L-beam, an axle pin
+and a train wheel (pushed on from the side). The wheel is u9241 = 55423 without its rubber ring. This replaced the bogie wheel 38340, which LDraw 2303 does not have.
+- `layer_wagon.py`: nothing on a smooth rail would hold a part when the bricklayer's foot goes up. So the first plate is put down in front of two lips and pushed under them; they hold it by
+  its outer studs, the rest is pressed onto it. A loco with a long nose then pushes the chassis out, and the row of waiting ones on. 160 time points clean, 41 s.
+- `wheelst.py`: platform of two old undercarriages with the smooth rail, supply trains with three tools on each side (0 pins, 1 L-beams, 2 wheels on their axle pins), one pusher per side (the
+  usual one without the 56 LDU under it, with a longer nose). Both sides push at once. The next chassis pushes the finished one onto an elevated track (88 LDU). 14.4 s a wagon, clean.
+  `ramp()` brings the wagons down to the ground track, one plate a straight (11 straights); a wagon passes all kinks without a clash.
+- heights: a wagon deck is 4 LDU off the ground's plate grid. Whatever meets tools on wagons must itself stand on a wagon: hence the platform.
+- assumed: smooth pins 3-8 N, so 4 pins a side need up to 32 N (pusher: 36 N). The row of chassis adds up the plates' undersize (0.2 mm each): the loco's stop has to be set once.
+  Not made: the pairs wheel + axle pin (one push), the couplers.
 
 ### Bricklayer (`src/layer.py`, `sim/layer_check.py`)
 Gantry on two tracks (centres z +-400), parts train on a third lane inside (z 240), site z -290 .. 130. Three hubs, no cable: side cars drive a pinion on a ground rack

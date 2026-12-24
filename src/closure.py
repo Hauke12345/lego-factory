@@ -74,5 +74,8 @@ if __name__ == '__main__':
     ok = fr & (top <= 240.5) & stud
     print(f'laid parts: {len(lay)}; on the ground {fr.sum()}; of them tiles (no stud to grip) {(fr & ~stud).sum()}, {(fr & ~stud & carpet).sum()} of these under the tracks; higher than ten bricks {(fr & stud & (top > 240.5)).sum()}')
     print(f'the bricklayer (layer.py) can lay {ok.sum()} of {len(P)} parts = {100*ok.sum()/len(P):.0f} %, without the floor tiles {100*ok.sum()/(len(P) - carpet.sum()):.0f} %; on wagons and machines another {(~fr).sum()} (brick press, site_wagon.py)')
+    wh = [p for p in P if re.search(r'_wh(pl|-?\d+_-?1(b|L|pin\d|a|w))$', p['name'])]; nl = sum(p['name'].endswith(('pl', 'b')) for p in wh); nw = sum(p['name'].endswith('_whpl') for p in wh)
+    print(f'wagon undercarriages: {nw} with {len(wh) + nw} parts: laid by the bricklayer (layer_wagon.py) {nl + nw}, pushed on at the wheel station (wheelst.py) {len(wh) - nl}')
+    n = ok.sum() + len(wh) + nw; print(f'together {n} of {len(P)} parts = {100*n/len(P):.0f} %')
     asm2.P.clear(); layer.bogie(0, 'L', 0); layer.bogie(0, 'R', 0); layer.legs_beams(0); layer.carriage(0, 0, 0); Q = list(asm2.P); q = collections.Counter(classify(Q)); print('the bricklayer itself:', len(Q), 'parts:', dict(q))
     json.dump(dict(table={g: dict(t) for g, t in T.items()}, bodies=dict(collections.Counter(p['body'] for p in P))), open('../bom/closure.json', 'w'), indent=1)

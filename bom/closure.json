@@ -1,13 +1,11 @@
 {
  "table": {
-  "floor tiles under the tracks": {
-   "lay": 1818
-  },
+  "floor tiles under the tracks": {},
   "tracks": {
    "lay": 199
   },
   "baseplates": {
-   "floor": 146
+   "floor": 147
   },
   "robots and robot modules": {
    "chain": 622,
@@ -17,14 +15,14 @@
    "lay": 17
   },
   "wagons and locos": {
-   "lay": 1325,
-   "hang": 280,
-   "push": 1536,
+   "lay": 1473,
+   "hang": 169,
+   "push": 1684,
    "bought": 88,
    "chain": 72
   },
   "fixed brick structures": {
-   "lay": 7329,
+   "lay": 7694,
    "side": 153,
    "hang": 45,
    "push": 246,
