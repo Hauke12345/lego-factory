@@ -160,23 +160,28 @@ def tiles(lane, taken):
                 taken.add((x, z)); add(f'tile_{x}_{z}', '87079', DBG, T(x, -8, z), 'frame')
 
 # ---------------------------------------------------------------- wagon wheels (under a carrier's 6x16 base)
-# per corner: 1x4 plate + Technic brick 1x4 under the base, an L-liftarm (2x4) pinned in two brick holes with its short leg down,
-# a bogie wheel (38340) pinned in the short leg's lower hole. Axle height -46 puts the tread 1 LDU over the rail top
-# (the wheel rides on the flange fillet; pin play absorbs it) - LEGO train wheels never land exactly on the stud grid.
-WB = 60                                 # half wheelbase (on the base's stud grid): a 6-stud wheelbase runs on R40 without binding
-def wagon_wheels(sx, zc, body, tag):
+# per corner: Technic brick 1x4 under the base, an L-liftarm (2x4) on two pins in the brick's outer holes with its short leg down; in its
+# lower hole turns an axle pin (3749) with a train wheel. u9241 = the wheel of 55423 without its rubber ring: wagons need no traction, and the ring would lift them 0.4 mm.
+# Everything but the bricks is pushed on along z (wheelst.py).
+WB = 60                                 # centres of the bricks under the base
+WAX = 80                                # half wheelbase: the brick's outer hole, where the L-beam turns down
+def wheel_parts(sx, zc):
+    """[(name, part, colour, M, group)] of one wagon: brick / pin / beam / axle / wheel, straight on its lane"""
+    out = []
     for dx in (-WB, WB):
+        d = 1 if dx > 0 else -1; x = sx + dx; xc = x + 20*d
         for sg in (-1, 1):
-            n = f'{tag}_wh{dx}_{sg}'; x = sx + dx; z = zc + sg*10; d = sg; xc = x + 20*d          # L corner over the brick's end hole
-            add(n + 'b', '3701', DBG, T(x, -84, z), body)                         # Technic brick 1x4 under the base: holes at y -74, x -20/0/20
-            # L-liftarm 32140 (long leg local z: axle end at 0, corner at 60; short leg local x to (20, 0, 60)):
-            # long leg under the brick along x, short leg straight down, holes along world z
+            n = f'{dx}_{sg}'
+            out.append((n + 'b', '3701', DBG, T(x, -84, zc + sg*10), 'brick'))                 # holes at y -74, x -20/0/20
+            # L-liftarm 32140 (long leg local z: axle end at 0, corner at 60; short leg local x to (20, 0, 60)): long leg along the brick, short leg down
             Lm = np.eye(4); Lm[:3, 0] = (0, 1, 0); Lm[:3, 1] = (0, 0, d); Lm[:3, 2] = (d, 0, 0)
-            add(n + 'L', '32140', DBG, T(xc - 60*d, -74, zc + sg*30) @ Lm, body)
-            for k, px in enumerate((xc, x)):
-                add(n + f'pin{k}', '2780', BLK, T(px, -74, zc + sg*20) @ R('y', 90), body)
-            Wm = np.eye(4); Wm[:3, 1] = (0, 1, 0); Wm[:3, 2] = (0, 0, -sg); Wm[:3, 0] = np.cross(Wm[:3, 1], Wm[:3, 2])
-            add(n + 'w', '38340', BLK, T(xc, -54, zc + sg*48) @ Wm, body)           # pin into the short leg, tread on the rail
+            out.append((n + 'L', '32140', DBG, T(xc - 60*d, -74, zc + sg*30) @ Lm, 'beam'))
+            for k, px in enumerate((xc, x)): out.append((n + f'pin{k}', '3673', LBG, T(px, -74, zc + sg*20) @ R('y', 90), 'pin'))
+            out.append((n + 'w', 'u9241', BLK, T(xc, -54, zc + sg*40) @ R('y', 0 if sg < 0 else 180), 'wheel'))      # tread on the rail, flange inside
+            out.append((n + 'a', '3749', LBG, T(xc, -54, zc + sg*40) @ R('y', -90*sg), 'axle'))                   # axle pin: turns in the beam, the wheel sits on its axle half
+    return out
+def wagon_wheels(sx, zc, body, tag):
+    for n, p, c, M, g in wheel_parts(sx, zc): add(f'{tag}_wh{n}', p, c, M, body)
     lcheck.RESTING.setdefault(body, 'rolls on the rails')
 
 # ---------------------------------------------------------------- loco: a Boost Move Hub on a 6x16 deck, its two built-in
@@ -231,7 +236,7 @@ def _lane(lane):
     if lane in LANE_DEF: return LANE_DEF[lane]
     return (260.0 if lane in ('A', 'KA', 'UA') else -260.0), (1.0 if lane in ('A', 'B') else -1.0)
 def cart_frame(lane, s):
-    c, h = path(lane).pose(s, WB); return frame(c, h)
+    c, h = path(lane).pose(s, WAX); return frame(c, h)
 def cart_stud(lane, s):
     zc, hx = _lane(lane); return (cart_frame(lane, s) @ np.array([-150, -84, 10*hx, 1.0]))[:3]      # rear stud row, on the cart's +10 side
 def cart(lane, s, build, sx0, body, tag):
