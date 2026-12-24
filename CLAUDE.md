@@ -186,6 +186,9 @@ and a train wheel (pushed on from the side). The wheel is u9241 = 55423 without 
 - heights: a wagon deck is 4 LDU off the ground's plate grid. Whatever meets tools on wagons must itself stand on a wagon: hence the platform.
 - assumed: smooth pins 3-8 N, so 4 pins a side need up to 32 N (pusher: 36 N). The row of chassis adds up the plates' undersize (0.2 mm each): the loco's stop has to be set once.
   Not made: the pairs wheel + axle pin (one push), the couplers.
+- idea for the couplers (2607 + magnet hang under the deck, stud at x +-150, z 10; they need a push from below): after the wheels, because with couplers the chassis can't touch each other.
+  No window between the sleepers of a straight is wide enough. But the flanges end 88 + 24 = 112 above the ground, on the plate grid: strips of tiles at z +-40 can carry a wagon on its
+  flanges through a gap in the elevated track, and a ram can work between them. The deck needs a bar over it (1-3 N per stud, the wagon weighs 1 N). Open: how the couplers get onto the ram.
 
 ### Bricklayer (`src/layer.py`, `sim/layer_check.py`)
 Gantry on two tracks (centres z +-400), parts train on a third lane inside (z 240), site z -290 .. 130. Three hubs, no cable: side cars drive a pinion on a ground rack

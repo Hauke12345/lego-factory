@@ -215,6 +215,18 @@ def build(t, gnd=True):
                 rails.coupler_at(front, d, f'{side}c{k}f', f'{side}wag{k}'); rails.coupler_at(rear, -d, f'{side}c{k}r', f'{side}wag{k - 1}')
         rails.loco_at(lane, -X0 + st['train'] - 2*PITCH, f'{side}loco', f'{side}loco', f'{side}w2', f'{side}wag2')
     return P
+def row(t, n=5):
+    """film: a row of finished undercarriages rolls down the ramp, each pushed by the one behind it"""
+    P.clear(); viaduct(2); ramp(); x1 = XT + 480 + 11*320
+    for i in range(3):
+        add(f'ge{i}', '53401', DBG, T(x1 + 320*i + 160, rails.Y_TRK, 0))
+        for j, (u, v) in enumerate(((-90, -70), (-90, 70), (90, -70), (90, 70))): add(f'gj{i}_{j}', '3024', DBG, T(x1 + 320*i + 160 + u, -8, v))
+    for ix in range(0, 9):
+        for iz in (-.5, .5): add(f'bp{ix}_{iz}', '3811', LBG, T(640.0*ix, 0, 640.0*iz))
+    for k in range(n):
+        c = 2300.0 + 110.0*t - 321.0*k; n0 = len(P); chassis(0.0, 3, f'rw{k}', f'rw{k}', up=0.0); lcheck.RESTING[f'rw{k}'] = 'rolls on the ramp'; G = on_ramp(c)
+        for p in P[n0:]: p['M'] = G @ p['M']
+    return P
 def report(t, verbose=True):
     r = lcheck.run(build(t), verbose=False)
     U = [u for u in r['unconnected'] if 'frame' not in str(u) and '53401' not in str(u) and '3811' not in str(u)]
