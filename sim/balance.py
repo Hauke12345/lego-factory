@@ -16,7 +16,7 @@ def mass(pt):
         if pt in W: c = (t.reshape(-1, 3).min(0) + t.reshape(-1, 3).max(0))/2
         _m[pt] = (W.get(pt, abs(V)*0.04**3*1.05), c)
     return _m[pt]
-for kind, load, rng in (('builder', 2.3, (0, 125)), ('tug', 0, (0, 125)), ('placer', 2.3, arms.RANGE), ('lifter', 11.0, arms.RANGE)):
+for kind, load, rng in (('builder', 2.3, (0, 125)), ('tug', 0, (0, 125)), ('placer', 6.4, arms.RANGE), ('lifter', 11.0, arms.RANGE)):
     out = []
     for a in np.linspace(*rng, 8):
         P.clear(); variants.robot(kind, np.eye(4), max(a, .01)); m = []; c = []
@@ -24,7 +24,7 @@ for kind, load, rng in (('builder', 2.3, (0, 125)), ('tug', 0, (0, 125)), ('plac
             if p['part'].startswith('~'): continue
             q = mass(p['part']); m.append(q[0]); c.append((p['M'] @ np.r_[q[1], 1])[:3])
         if load:
-            g = [p for p in P if p['name'].split('_', 1)[1].startswith(('ut_t_grip', 't_grip', 't_foot0', 'ut_t_foot0'))] or [P[-1]]
+            g = [p for p in P if p['name'].split('_', 1)[1].startswith(('ut_t_grip', 't_grip', 'ut_t_peg', 't_peg', 't_foot0', 'ut_t_foot0'))] or [P[-1]]
             m.append(load); c.append(np.mean([p['M'][:3, 3] for p in g], 0) + [0, 20, -50 if kind == 'lifter' else 0])
         m = np.array(m); c = np.array(c); cg = (m[:, None]*c).sum(0)/m.sum(); out.append((a, m.sum(), cg))
     f = min(out, key=lambda o: o[2][2] + 80); s = max(out, key=lambda o: abs(o[2][0])); h = 30 - f[2][1]

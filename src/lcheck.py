@@ -38,6 +38,8 @@ EXTRA['87574'] = [_cylF((sx*40, 42, z), (-sx, 0, 0), [('R', 6, 20)], sid='motAxl
 
 _lp = _cylF((-8, 0, 0), (1, 0, 0), [('R', 6, 36), ('_L', 6.25, 2)], sid='longPin'); _lp['gender'] = 'M'; EXTRA['32556'] = [_lp]      # long side of the smooth 3L pin: no snap data
 
+EXTRA['6553'] = [_cylF((-10, 0, 0), (1, 0, 0), [('A', 6, 20)], sid='crossHole')]                                                   # its hub has no snap data
+
 def world_tris(p): return _cached('w', p, _world_tris)
 def _world_tris(p):
     d = ldr.part(p['part']); V = d['tris'].astype(np.float64)

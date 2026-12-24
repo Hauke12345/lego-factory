@@ -5,7 +5,7 @@ rods pulled back; a supply train on lane E (inner side) brings one plunger wagon
   arm    : the double-bent beam, on two rod tips, goes onto the wagon's rods
   motor  : the 4L axle, its short end in a round hole with a pin behind it, goes through the arm's cross hole up to its round middle
   cross  : the 12L axle, held 40 deep in two round holes with a pin behind it, goes into the arm's far cross hole
-  head   : hook beam or gripper bricks, threaded on a fixed guide axle that stands end to end with the cross axle; a ring pushes them over
+  head   : hook beam or gripper pegs, threaded on a fixed guide axle that stands end to end with the cross axle; a ring pushes them over
 Pull-back leaves the parts behind: round holes let axles go. The cross axle is backed by a pin in a bracket on the tool wagon.
 
 Frame: x along the lane (0 = the arm's axis), z as in the world, y down. E = 36 (shoulder.TR) is how far the wagon's rods are pulled back.

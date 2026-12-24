@@ -19,9 +19,9 @@ def lever(rc, left, LK=cell.LK):
     d = np.abs(np.gradient(z, th)); i = np.argmin(np.abs(z - left)); return d[i]*0.4e-3
 def crank(rc, left, gear, sides): return HALF*gear*(EFF if gear > 1 else 1)*sides/lever(rc, left), STALL*gear*(EFF if gear > 1 else 1)*sides/lever(rc, left)
 # station: (crank radius, joints made in one push, depth of the joint in LDU, working height above ground LDU, what is pushed on: weight N, half base mm)
-ST = {'unit line, beam on 2 pins': (60, dict(pin=2), 20, 250, 2.2, 24), 'unit line, sprockets': (60, dict(axle=1, slide=2), 20, 250, 2.2, 24),
-      'pin press, 3 pins into the brick': (60, dict(pin=3), 20, 114, 1.5, 24), 'tool press, cross axle': (60, dict(axle=1), 20, 682, 2.6, 24),
-      'arm press, beam on 2 pins': (60, dict(pin=2), 20, 602, 3.2, 24), 'tool station, axle + 2 pins into the motor': (40, dict(axle=1, pin=2), 20, 522, 3.2, 45),
+ST = {'unit line, beam on 2 pins': (60, dict(pin=2), 20, 250, 0.95, 24), 'unit line, sprockets': (60, dict(axle=1, slide=2), 20, 250, 0.95, 24),
+      'pin press, 3 pins into the brick': (60, dict(pin=3), 20, 114, 0.65, 24), 'tool press, cross axle': (60, dict(axle=1), 20, 682, 1.1, 24),
+      'arm press, beam on 2 pins': (60, dict(pin=2), 20, 602, 1.4, 24), 'tool station, axle + 2 pins into the motor': (40, dict(axle=1, pin=2), 20, 522, 3.2, 45),
       'port station, kit with 3 pins on the hub (both sides at once)': (60, dict(pin=3), 20, 372, None, None),
       'final line, track unit (both sides at once)': (40, dict(pin=1, axle=1), 20, 250, None, None)}
 _bb = {}

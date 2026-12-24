@@ -93,6 +93,7 @@ def build_wagon(sx, eh=0.0, body='bwag', pb='hplung'):
 def supply_base(sx, name, body='swag'):
     add(f'{name}_deck', '3027', LBG, T(sx, -92, 260), body)
 
+WALLB = '3703'                                      # Technic 1x16 all the way down: a robot can only carry bricks with holes (site_wagon.py)
 def wall_holes(sx, name, pts, body='swag', zs=(250, 310)):
     """two walls (z 250, 310) of 1x16 bricks centred at sx-20; Technic 1x16 layers (holes sx-160 .. sx+120) at the plunger heights."""
     hs = sorted({y for _, y in pts}, reverse=True); xc = sx - 20
@@ -102,7 +103,7 @@ def wall_holes(sx, name, pts, body='swag', zs=(250, 310)):
             t = h - 10.0; gap = y - (t + 24)
             assert gap >= -1e-6 and abs(gap % 8) < 1e-6, (name, h, gap)
             while gap >= 24 and (gap - 24) % 8 == 0:
-                add(f'{name}_w{z}_{k}', '2465', DBG if k % 2 else LBG, T(xc, y - 24, z), body); y -= 24; gap -= 24; k += 1
+                add(f'{name}_w{z}_{k}', WALLB, DBG if k % 2 else LBG, T(xc, y - 24, z), body); y -= 24; gap -= 24; k += 1
             while gap > 0:
                 for dx in (-80, 80): add(f'{name}_w{z}_{k}_{dx}', '3460', DBG, T(xc + dx, y - 8, z), body)
                 y -= 8; gap -= 8; k += 1

@@ -7,6 +7,8 @@ Supply wagon : four rods (two long ones with the yoke, two short ones) in two br
   tips : axles that reach 15 deep into free holes of a beam, half bushes push it; round holes let go when the plunger goes back
   thin : thin 7L beams that hold friction pins by 10 of their 20 (40) LDU tails and push on their collars, so the pins stay
   bar  : a 7L cross beam for tips between the uprights
+  ax   : an axle 20 deep in the round hole of a short beam, a pin behind it
+  ring : parts threaded on a guide axle that stands fixed on the wagon, end to end with the arm's peg axle; a cross beam pushes them over
 Tool wagon   : four rods through free holes of the two links, pushed and pulled as one frame (tool station: shoulder.py)."""
 import numpy as np
 import asm2, rails, shoulder, arms, lcheck, toolst
@@ -23,27 +25,29 @@ def steps(kind):
          ('pinsB', W, 296., 'thin', [YA, YB], ('t_wpin',)),
          ('crank', -60., 276., 'bar', [(-20, YA), (-100, YA)], ('t_crank',)),
          ('up', W + 60, 276., 'tips', [(W, YA + 120)], ('t_up',)),
-         ('ax', 60., 256., 'ax', [], ('t_ax',)),
-         ('pinsC', W, 276., 'thin', [YA + 120, YA + 160], ('t_epin',)),
+         ('ax', 60., 256., 'ax', [(0, YA)], ('t_ax',)),
+         ('pinsC', W, 276., 'thin', [YA + 140] if kind == 'place' else [YA + 120, YA + 160], ('t_epin',)),
          ('base', -60., 256., 'tips', [(0, YA - 40), (0, YA + 20)], ('t_base',)),
+         ('lock', W + 60, 256., 'tips', [(W, YA + 100), (W, YA + 120)], ('t_lock',)) if kind == 'place' else
          ('foot', W, 256., 'bar', [(W - 20, YA + 160), (W - 40, YA + 160)], ('t_foot0',)),
          ('pinsD', 0., 256., 'thin', [YA - 20, YA + 20], ('t_bpin',))]
     if kind == 'place':
-        S += [('pinsE', W - 40, 256., 'thin', [YA + 160], ('t_gpin',)), ('grip', W - 40, 236., 'shelf', [(W - 40, YA + 160)], ('t_grip',))]
+        S += [('gax', W + 60, 256., 'ax', [(W, YA + 160)], ('t_gax',)), ('pegs', W, 196., 'ring', [(W, YA + 160)], ('t_peg',))]
     else: S += [('foot2', W, 236., 'bar', [(W - 20, YA + 160), (W - 40, YA + 160)], ('t_foot1',))]
     return S
-def walls(a, c):
+def walls(a, c, guide=False):
     """two planes of 1x8 bricks (z -10, -70); Technic 1x8 with holes at the two rod heights"""
     for zw in (-10.0, -70.0):
         y = -92.0
-        for k, (pt, h) in enumerate([('3008', 24)]*14 + [('3702', 24)] + [('3008', 24)]*5 + [('3460', 8)]*2 + [('3702', 24)]):
+        low = [('3008', 24)]*10 + [('3460', 8)]*2 + [('3702', 24)] + [('3460', 8)] + [('3008', 24)]*2 if guide else [('3008', 24)]*14          # guide: a third row of holes at -362
+        for k, (pt, h) in enumerate(low + [('3702', 24)] + [('3008', 24)]*5 + [('3460', 8)]*2 + [('3702', 24)]):
             y -= h; a(f'w{zw:.0f}_{k}', pt, YEL if pt == '3702' else (DBG if k % 2 else LBG), T(c, y, zw))
 def supply(step, e, kind, full, add_):
     """add_(name, part, colour, M, group), group 'wag' | 'plg' | 'part'; built at the seat's x"""
     name, c, zf, how, data, own = step
     a = lambda n, p, cc, M: add_(n, p, cc, M, 'wag'); f = lambda n, p, cc, M: add_(n, p, cc, T(0, 0, -e) @ M, 'plg')
-    a('deck', '3027', LBG, T(c, -92, ZE)); walls(a, c)
-    zv = zf - {'tips': 20, 'thin': 30, 'bar': 40, 'shelf': 40, 'ax': 30}[how]                # uprights' centre plane
+    a('deck', '3027', LBG, T(c, -92, ZE)); walls(a, c, how == 'ring')
+    zv = zf - {'tips': 20, 'thin': 30, 'bar': 40, 'ring': 30, 'ax': 70 if name == 'gax' else 30}[how]                # uprights' centre plane
     for i, x in enumerate((c - 60, c + 60)):
         f(f'ru{i}a', '60485', BLK, T(x, RU, 210) @ Rz); f(f'ru{i}j', '59443', LBG, T(x, RU, 120)); f(f'ru{i}b', '50451', BLK, T(x, RU, -40) @ Rz)     # 300 .. -200
         f(f'rl{i}', '50451', BLK, T(x, RL, 135) @ Rz)                                             # 295 .. -25: guided by the front wall all the way
@@ -69,13 +73,14 @@ def supply(step, e, kind, full, add_):
     elif how == 'bar':
         bar(0, data[0][1], zf - 20)
         for k, (x, y) in enumerate(data): tip(k, x, y, zf, zf - 20)
-    elif how == 'shelf':                                                                         # brick on a tip through its middle hole, two axles under its lower edge
-        (x, y), = data; bar(0, y, zf - 20); bar(1, y + 20, zf - 20); tip(0, x, y, zf, zf - 20)
-        for k, dx in enumerate((-20, 20)): tip(f's{k}', x + dx, y + 20, zf, zf - 20)
+    elif how == 'ring':
+        (x, y), = data; bar(0, y, zf - 10); a('guide', '50451', LBG, T(x, y, zf - 2 - 160) @ Rz)
+        for z in (-25, -55): a(f'gb{z}', '32123a', YEL, T(x, y, z))
     else:                                                                                        # axle end 20 deep in a round hole, a pin behind it
-        f('blk', '32523', RED, T(0, YA - 20, zf - 10) @ BEAMV)
-        for h in (-20, -40): f(f'blp{h}', '2780', BLK, T(0, YA + h, zf - 20) @ Rz)
-        f('stop', '2780', BLK, T(0, YA, zf - 40) @ Rz)
+        (x, y), = data; zb = zf - (50 if name == 'gax' else 10)
+        f('blk', '32523', RED, T(x, y - 20, zb) @ BEAMV)
+        for h in (-20, -40): f(f'blp{h}', '2780', BLK, T(x, y + h, zb - 10) @ Rz)
+        f('stop', '2780', BLK, T(x, y, zb - 30) @ Rz)
     if full:
         for n, (p, cc, M) in _parts(kind).items():
             if n.startswith(own): add_(n, p, cc, T(0, 0, -e) @ M, 'part')

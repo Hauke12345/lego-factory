@@ -59,21 +59,21 @@ Python in `src/`; nothing important lives outside this repo except the public LD
   `closer.py` (ground tools: closing fork = finger + jaw on one swinging lever, tile ledge + hook rail bridging belt and table,
   crank-driven link feeder with a hanging flag as one-way pawl), `cstation.py` (hinge, tilt hub, link belt, queue, `state(u)`,
   `build_canon()`); placed from `tline.build_side`. Tread links run clips-first (`worker2.link_flip`).
-- Kit press: `kitst.py` (motor and sensor kits stacked top part first by a rack-driven ram, parts train on lane N, transfer onto the kit
-  wagon's fork; `state(kind, w)`, `station(side, st)`). Kit wagons run on an oval (`rails.LOOP`): stop at the port station, round to the
+- Kit press: `kitst.py` (motor and sensor kits stacked top part first by a rack-driven ram, parts train on lane N with stud-free nests (`FOOTP`, fences), transfer
+  onto the kit wagon's fork with fixed stripper posts (`POSTS`); `state(kind, w)`, `station(side, st)`). Kit wagons run on an oval (`rails.LOOP`): stop at the port station, round to the
   press, wait ahead of it, back in, take the kit. `pinst.py`: pin press, a small wagon beside the resting parts train pushes the three
-  friction pins into the shoulder brick.
-- Tools: `tools.py` (hook, gripper; every joint along the motor's output axis), `toolst.py` (tool press on lane UA with supply train on
+  pins into the shoulder brick.
+- Tools: `tools.py` (hook, gripper = two pegs 6553 on the cross axle; every joint along the motor's output axis), `toolst.py` (tool press on lane UA with supply train on
   lane E: beam, motor axle, cross axle, head), `shoulder.py` (tool station: the tool wagon pushes the finished tool into the kit motor).
 - Arm press: `armst.py` (configs `placer`, `lifter` of `line3.CFG`: one supply wagon and one push per part group, 12 / 11 steps in `steps(kind)`,
   U-shaped siding lane G instead of lane E, own tool wagon `carrier()`; the arm is built level, `arms.FIT`). Test one step alone like
   `/work/t_arm.py`: module parts so far + `supply(step, e, ...)` at e = 98, 40, 14, 4, 0.
 - Robot family: `arms.py` (level parallel-link arm: `arm(add, 'place'|'fork', a)`, `angle_for(y)`), `variants.py` (robots builder, tug, placer,
-  lifter on one chassis + two working scenes), `site_wall.py` (placer lays a wall from bricks brought by train), `site_wagon.py` (placer
-  builds the brick wall of a supply wagon of the track-unit line: first step of robots building the factory). Run each file for its check.
+  lifter on one chassis + a working scene of the lifter), `site_wagon.py` (placer carries 1x16 Technic bricks on two pegs from a brick train onto a new supply
+  wagon of the track-unit line, a ram presses each course home: first step of robots building the factory). Run each file for its check.
 - Checks: `sweep_box.py CFG x0 x1 z0 z1 t ...` (one plan box of the full line, ~2 s per time point), `nightly.sh OUT OFFSET [region ...]` (all
   regions every 0.2 s on a frozen copy of src/), `sim/rigid.py builder|tug|placer|lifter` (is anything loose? is the drive real?),
-  `sim/balance.py` (tipping margins, assumed weights for hub/motor/sensor).
+  `sim/forces.py` (press forces, tipping, back stops), `sim/grip.py` (grips and releases), `sim/balance.py` (tipping margins, assumed weights for hub/motor/sensor).
 - `sweep_chain.py CFG t ...`: clash check of only the station region of the full line (~7 s per time point instead of ~4 min).
 - Film: `filmS.py SHOT OUT.blend` writes a Cycles scene per shot, rendered with github.com/Hauke12345/WarpKernel.
 - Physics checks (`sim/closing/fork_sim.py`: closing fork, writes `fork_motion.npz`; `sim/closing/straight.py`: link 34 on the real meshes; MuJoCo 4, `pip install mujoco`, render with `MUJOCO_GL=egl`): `sim/sync_sim.py MODE OUT.npz` (drive
@@ -92,10 +92,10 @@ Made on the line from single parts, pins included: track units on the unit line,
 upright beam + drive axle, 2 long pins, T-beam, 2 pins, foot beam, idler axles, sprockets + 34-link chain from the chain station); both
 shoulder kits (pin press for the 1x8 bricks, kit press for clamps, plates, bricks, device); both tools (tool press).
 Boundary agreed with the user's rules: trains with single parts in their nests, and pallets with the hub (batteries, program), come from outside.
-Not made: the fold of the 25 cm cables. Device, tray and folded cable lie loose on top of each other in the nest when the train arrives; the
-kit press closes two clamps (cover + two feet each) over the cable and seats the tray. Laying the cable itself is not solved.
+Not made: the fold of the 25 cm cables. Device, tray, folded cable, clamp feet and covers lie loose on top of each other in the nest when the train
+arrives; the first push of the kit press closes all these joints. Laying the cable itself is not solved.
 Placer and lifter are built by the line too (arm press).
-NOT physics-tested: clutch grip (4 studs at the head against 8+), axles staying put in round holes, links crossing the ledge,
+NOT physics-tested: axles staying put in round holes, links crossing the ledge,
 the flag pawl. Physics-tested (MuJoCo): closing the chain, link 34, driving with two sprockets.
 Timing traps: the empty kit wagon passes the press at ta 13-14 (the parts train must be away then, `T_STACK`); the pin wagon may only pass
 the parts train's loco while empty (`T_ON`/`T_OFF`); new parts appear on the supply train only after the build wagon has gone past.
@@ -123,6 +123,13 @@ motors; eye-bracket station for the tug's B unit; final Cycles film.
   press), all with 2 LDU of air (pin stop 4). `stops.reserve` keeps the track tiles out of their footprints; `line3.ground()` adds missing baseplates.
 - No counterweight any more (nothing on the line can fit it): the lifter's load limit is 11 g, 8 mm tipping margin (`sim/balance.py`).
 - Assumed, not measured: 3-8 N per smooth pin, 2-6 N per axle in a cross hole, 1 N per stud (StableLego). A push test with a kitchen scale would settle the first two.
+
+### Grips (2026-12-24, `sim/grip.py`)
+Rule: never pull a part off studs unless something fixed holds the other side. One stud takes 1-3 N, a wagon weighs 0.5-1 N, a robot 3.2 N, the arm motor gives < 1 N.
+- Robot arms carry by gravity only: fork, or two pegs (6553) in the holes of Technic bricks. Hence the walls of the supply wagons are Technic 1x16 (`tunit.WALLB`).
+- A robot sets a brick on the studs (it rests 4 LDU high, `site_wagon.LOOSE`); a ram presses it home. The ram's foot is centred over a single row, so its tubes meet the studs.
+- Nests on trains have fences, no studs. The kit press grips by 5-6 studs and is stripped by posts whose ends stand half a stud off (jumper at the top).
+- `site_wall.py` and the placer's old demo are gone: they pressed bricks with the arm.
 
 ## 6. Working method that worked
 1. Design a station in its own frame, test it alone with a small script (build parts list → `lcheck.run`), at several

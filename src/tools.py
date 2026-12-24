@@ -2,7 +2,8 @@
 shoulder; one sideways push along the output axis fits the tool, so builder and tug differ only by the tool the station presses on.
   arm    : 32009 double-bent beam with a cross hole at each end: motor axle and cross axle are both really driven
   hook   : (tug) 2x4 L-beam on the cross axle, pointing down and back when the arm is forward
-  grip   : (builder) two cross-hole bricks side by side: their undersides clutch onto four studs of a brick from above
+  grip   : (builder) two connectors with a moulded-on 1.5L axle: two smooth pegs that slide into the holes of a Technic brick and carry it.
+           (A clutch onto studs cannot work: letting go takes 4 N and more, the arm motor can push 0.4 N and the robot weighs 3 N, sim/grip.py)
 Every part goes on along the axles, so one line of pushes builds the tool (toolst.py)
 angle a: 0 = straight part up (as fitted, the cross axle passes over the head), 90 = arm forward, more = down in front."""
 import numpy as np
@@ -22,5 +23,6 @@ def tool(add, kind, a=UP):
     add('t_cross', '3708', BLK, E @ T(-140, 0, 0))                                 # 12L: -260 .. -20
     if kind == 'hook': add('t_hook', '32140', DBG, E @ T(XE, 0, 0) @ col3((0, 1, 0), (1, 0, 0), (0, 0, -1)))
     else:
-        for k in range(2): add(f't_grip{k}', '32064b', ORG, E @ T(XE - 20*k, 0, 0) @ col3((0, -1, 0), (0, 0, -1), (1, 0, 0)) @ T(0, -10, 0))
+        add('t_gripb', '3713', LBG, E @ T(XE - 20, 0, 0) @ R('y', 90))
+        for k in range(2): add(f't_grip{k}', '6553', ORG, E @ T(XE - 40*k, 0, 0) @ R('x', 180))           # pegs straight up as fitted, forward with the arm forward
 KIND = {'builder': 'grip', 'tug': 'hook'}
