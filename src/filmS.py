@@ -12,6 +12,8 @@ def C(x, y, z): return (-1710.0 + z, y, 5292.0 - x)           # chain station, s
 # shot: (t0, t1, seconds on screen, camera from, camera to, target from, target to, lens, cull radius)
 RXs = -3201.5
 SHOTS = {
+ 'lay':      (31.2, 57.0, 11.0, (760, -330, -400), (700, -320, -330), (30, -125, 30), (30, -125, 30), 34, 1500),
+ 'layall':   (0.0, 361.0, 17.0, (1180, -470, -600), (1140, -470, -480), (0, -200, 0), (0, -200, 0), 35, 2200),
  'dock':     (31.9, 33.5, 7.0, (-2330, -470, 3230), (-2290, -440, 3160), (-1850, -125, 2960), (-1850, -125, 2960), 40, 1300),
  'band':     (32.4, 34.6, 6.5, (-1330, -640, 2270), (-1370, -620, 2260), (-1590, -190, 2600), (-1590, -190, 2600), 38, 1200),
  'push':     (40.6, 45.0, 7.0, (-420, -640, 3500), (-470, -600, 3570), (-1080, -200, 3740), (-1120, -200, 3760), 36, 1200),
@@ -71,7 +73,7 @@ def family(t):
         a0, a1 = A[kind]; g = w(.3 + .5*k, 2.0 + .5*k) - w(3.6 + .4*k, 5.2 + .4*k)
         variants.robot(kind, asm2.T(x, variants.ground(0.0), 40), a0 + (a1 - a0)*g, 0.0, tag=kind)
     return P
-SCENE = {'wagon': lambda t: __import__('site_wagon').build(min(t, 43.55)), 'family': lambda t: family(t), 'lifter': lambda t: __import__('variants').build('lifter', min(t, 9.19))}
+SCENE = {'lay': lambda t: __import__('layer').build(t), 'layall': lambda t: __import__('layer').build(t), 'wagon': lambda t: __import__('site_wagon').build(min(t, 43.55)), 'family': lambda t: family(t), 'lifter': lambda t: __import__('variants').build('lifter', min(t, 9.19))}
 def parts(shot, f):
     if shot == 'dock': import tline; tline.OFF0 = -10.0                                  # the build wagon stops 4 mm off
     ctr = lerp(SHOTS[shot][5], SHOTS[shot][6], .5) if shot == 'unit' else np.array(SHOTS[shot][5]); R = SHOTS[shot][8] + (1300 if shot == 'unit' else 0); out = {}
@@ -99,7 +101,7 @@ def band_object(n, col, dims):
     for i, v in enumerate(B): k.data[i].co = v
     ob['La'], ob['Lb'] = La, Lb
     return ob
-def bdim(pt): return [float(x) for x in pt[7:].split('-')]
+def bdim(pt): return [float(x) for x in pt[7:].split('-')] + [pt[:5]]
 def band_set(ob, pt, f=None):
     k = ob.data.shape_keys.key_blocks['long']; k.value = (bdim(pt)[0] - ob['La'])/(ob['Lb'] - ob['La'])
     if f: k.keyframe_insert('value', frame=f)
@@ -114,7 +116,7 @@ def scene(shot, fl):
             else: last[n] = M
     for f in fl:
         for n, (pt, col, M) in FR[f].items():
-            if n not in objs and pt.startswith('85543-l'): objs[n] = band_object(n, col, [bdim(FR[g][n][0]) for g in fl if n in FR[g]])
+            if n not in objs and '-l' in pt: objs[n] = band_object(n, col, [bdim(FR[g][n][0]) for g in fl if n in FR[g]])
             if n not in objs:
                 me = lblend.mesh(pt, col)
                 if not me.get('sm'):
@@ -135,7 +137,7 @@ def main():
             for n, ob in objs.items():
                 p = FR[f].get(n); ob.hide_render = p is None
                 if p: ob.matrix_world = lblend.M_bl(p[2])
-                if p and p[0].startswith('85543-l'): band_set(ob, p[0])
+                if p and '-l' in p[0]: band_set(ob, p[0])
             cam_at(cam, shot, f); sc.render.filepath = out.replace('.png', f'_{f:03d}.png'); bpy.ops.render.render(write_still=True)
         return
     N = frames(shot); fl = list(range(N)); sc, cam, objs, FR = scene(shot, fl)

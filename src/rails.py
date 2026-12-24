@@ -116,9 +116,37 @@ def baseplates(lane):
     return cells
 
 TAKEN = set()
+JUMP = set()                                             # plan cells (20 x 20) under jumpers
+def jumpers(lane, taken):
+    """straight track clicks onto studs half a stud off its centre lines (sim: clash check of 53401 on plates): four jumper plates under each
+    straight that stands on the grid. Returns the plan points of the path that still need a carpet."""
+    P = path(lane); keep = []; S = np.arange(0, P.L + 1, 10.0); pts = np.array([P.at(s)[0] for s in S]); done = np.zeros(len(S), bool)
+    for n, part, M in P.pieces('trk' + lane):
+        if part != '53401': continue
+        c = M[[0, 2], 3]; h = M[[0, 2], 0]
+        if min(abs(h[0]), abs(h[1])) > 1e-6: continue
+        r = [round((c[0] - 10) % 20, 3) % 20, round(c[1] % 20, 3) % 20]
+        if any(q not in (0, 10) for q in r): continue
+        ok = []; w = np.array([-h[1], h[0]])
+        for a in (-1, 1):
+            for b in (-1, 1):
+                for u, v in ((150, 70), (150, 50), (150, 30), (150, 10), (130, 70), (130, 50), (130, 30), (130, 10), (90, 70), (90, 30), (70, 10)):
+                    q = c + a*u*h + b*v*w; ox, oz = (q[0] - 10) % 20, q[1] % 20; ox, oz = round(ox) % 20, round(oz) % 20      # stud on the grid (0) or half way (10)
+                    cells = {(round(q[0] + dx), round(q[1] + dz)) for dx in ((-10, 10) if ox else (0,)) for dz in ((-10, 10) if oz else (0,))}
+                    if cells & JUMP or any((80.0*np.floor((x + 40)/80), 40.0*np.floor((z + 30)/40) - 10) in taken for x, z in cells): continue
+                    ok.append((q, ox, oz, cells)); JUMP.update(cells); break
+        if len(ok) < 4: [JUMP.difference_update(o[3]) for o in ok]; continue
+        for i, (q, ox, oz, cells) in enumerate(ok):
+            part_ = '87580' if ox and oz else '3794b' if ox or oz else '3024'
+            add(f'jp_{n}_{i}', part_, DBG, T(q[0], -8, q[1]) @ (R('y', 90) if oz and not ox else np.eye(4)), 'frame')
+        done |= (np.abs((pts - c) @ h) < SEG/2 + 1) & (np.abs((pts - c) @ w) < 5)
+    return pts[~done]
 def tiles(lane, taken):
-    """smooth 2x4 tiles under the track band (on the baseplate stud grid: x centres = 0 mod 80... z centres = 10 mod 20)."""
-    P = path(lane); pts = np.array([P.at(s)[0] for s in np.arange(0, P.L + 1, 10)])
+    """smooth 2x4 tiles under the curves (on the baseplate stud grid: x centres = 0 mod 80... z centres = 10 mod 20); straights: jumpers()."""
+    P = path(lane)
+    if not taken: JUMP.clear(); taken.add('jumpers')                                       # a new scene
+    pts = jumpers(lane, taken)
+    if len(pts) < 3: return
     from scipy.spatial import cKDTree
     tr = cKDTree(pts)
     lo, hi = pts.min(0) - 120, pts.max(0) + 120
@@ -128,7 +156,7 @@ def tiles(lane, taken):
             if (x, z) in taken: continue
             # cell 80 x 40 centred at (x, z): keep if any corner is within the track's half width (+ margin)
             c = np.array([[x + dx, z + dz] for dx in (-40, 0, 40) for dz in (-20, 0, 20)])
-            if tr.query(c)[0].min() < 84:
+            if tr.query(c)[0].min() < 84 and not any((x + a, z + b) in JUMP for a in (-30, -10, 10, 30) for b in (-10, 10)):
                 taken.add((x, z)); add(f'tile_{x}_{z}', '87079', DBG, T(x, -8, z), 'frame')
 
 # ---------------------------------------------------------------- wagon wheels (under a carrier's 6x16 base)

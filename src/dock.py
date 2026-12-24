@@ -5,7 +5,7 @@ A loco's wheel sensor stops a wagon to a few mm only; pins and axles want about 
   beside the track; small nudges of the drive settle it (sim/index_sim.py). arm(), posts().
 - wagons that stop at the end of their travel stand against a buffer. buffers().
 - a pusher can only press; the way back is a rubber band from a pin on the tool to a round brick on top of the wagon's front wall, up to a
-  stop bush. While a band pulls a tool off, the two wagons lean towards each other: spacer() holds them apart.
+  stop bush. While the pusher holds the tool against its band, the band pulls the light wagon over: hooks() on the wagon run under hold_downs().
 Canonical frame as tunit.py. e = tool pulled back from the end of its push."""
 import numpy as np
 import ldr, lcheck, asm2
@@ -17,26 +17,42 @@ def spacer(sx, n, body, zw=240.0):
     """keeps the two wagons apart: when a band pulls a tool off the unit, supply and build wagon lean towards each other (they tip at 0.2 N)"""
     f = lambda nn, p, c, M: add(f'{n}_sp_{nn}', p, c, M, body)
     f('ax', '3708', BLK, T(sx + 120, -106, 222) @ ROTZ); f('cap', '3713', RED, T(sx + 120, -106, 113))                       # 102 .. 342, brick on the build wagon at 100
-    f('b0', '32123a', YEL, T(sx + 120, -106, zw - 5)); f('b1', '32123a', YEL, T(sx + 120, -106, 325))
+    f('b0', '32123a', YEL, T(sx + 120, -106, zw - 5)); f('b1', '32123a', YEL, T(sx + 120, -106, 325)); f('hk', '32123a', RED, T(sx + 120, -106, 336))
+    f('ax2', '3706', BLK, T(sx - 100, -106, 282) @ ROTZ); f('b2', '32123a', YEL, T(sx - 100, -106, zw - 5)); f('b3', '32123a', YEL, T(sx - 100, -106, 325))
+    f('hk2', '32123a', RED, T(sx - 100, -106, 336))                 # tails of both axles: run under the beams of hold_downs()
+
+def hold_downs(tag, zw, xw):
+    """beams beside the track, 2 LDU above the axle tails of the parked supply wagons: a wagon that is pulled over by its band can't lift off the rail.
+    zw: world z of the wagons' middles, xw: world x of canonical z = 0 (canonical z -> world x)"""
+    for k, z in enumerate(zw):
+        G = T(xw, 0, 20*round((z - 10)/20) + 10) @ R('y', 90)
+        assert abs(G[0, 2] - 1) < 1e-9
+        f = lambda n, p, c, M: add(f'{tag}{k}_{n}', p, c, G @ M)
+        for s in (-80, 80):
+            for i in range(4): f(f'c{s}_{i}', '3001', DBG if i % 2 else LBG, T(s, -24*(i + 1), 370))
+            for i in range(2): f(f'p{s}_{i}', '3020', DBG if i % 2 else LBG, T(s, -104 - 8*i, 370))
+            f(f't{s}', '3701', DBG, T(s, -136, 360)); f(f'r{s}', '3010', DBG, T(s, -136, 380)); f(f'q{s}', '3020', LBG, T(s, -144, 370))
+            for d in (-20, 20): f(f'n{s}_{d}', '2780', BLK, T(s + d, -126, 350) @ ROTZ)
+        f('beam', '32278', ORG, T(0, -126, 340) @ BEAMX)
 
 def spacer_block(sx, body): add('bw_sp', '3004', RED, T(sx + 120, -116, 90), body)
 
-# ---------------------------------------------------------------- rubber band 85543 (15 mm), stretched round two upright posts
-SLACK = np.pi*37.5                                                  # its length unstretched
-def band_mesh(L, r1, r2):
+# ---------------------------------------------------------------- rubber bands, stretched round two upright posts
+SLACK = {'85543': np.pi*37.5, '85545': np.pi*65.0, '85546': np.pi*82.5}          # LEGO bands 15, 26, 33 mm: length unstretched
+def band_mesh(L, r1, r2, id='85543'):
     """(22, 8, 3) points: 22 sections of 8; the same order for every L, so a film can blend between two lengths"""
-    rt = 2.0*np.sqrt(SLACK/max(SLACK, band_len(L, r1, r2))); a1, a2 = r1 + rt + 0.3, r2 + rt + 0.3
+    rt = 2.0*np.sqrt(SLACK[id]/max(SLACK[id], band_len(L, r1, r2))); a1, a2 = r1 + rt + 0.3, r2 + rt + 0.3
     b = np.arcsin((a2 - a1)/L); C = []
     for t in np.linspace(np.pi/2 + b, 3*np.pi/2 - b, 11): C.append((a1*np.cos(t), a1*np.sin(t)))
     for t in np.linspace(-np.pi/2 - b, np.pi/2 + b, 11): C.append((L + a2*np.cos(t), a2*np.sin(t)))
     C = np.array(C); d = np.roll(C, -1, 0) - np.roll(C, 1, 0); d /= np.linalg.norm(d, axis=1)[:, None]; nrm = np.c_[d[:, 1], -d[:, 0]]
     q = np.linspace(0, 2*np.pi, 9)[:-1]
     return np.array([[(*(C[i] + nrm[i]*rt*np.cos(u)), rt*np.sin(u)) for u in q] for i in range(len(C))]), C
-def band_part(L, r1, r2):
-    """85543 formed round two posts of radius r1, r2 at distance L (as LDraw's own -f1 .. -f5 forms); r1 at the origin, r2 at +x, plane x-y."""
-    L = round(float(L), 1); name = f'85543-l{L:g}-{r1:g}-{r2:g}.dat'
+def band_part(L, r1, r2, id='85543'):
+    """band formed round two posts of radius r1, r2 at distance L (as LDraw's own -f1 .. -f5 forms); r1 at the origin, r2 at +x, plane x-y."""
+    L = round(float(L), 1); name = f'{id}-l{L:g}-{r1:g}-{r2:g}.dat'
     if name in ldr._DYN: return name[:-4]
-    V, C = band_mesh(L, r1, r2); tr = []
+    V, C = band_mesh(L, r1, r2, id); tr = []
     for i in range(len(C)):
         j = (i + 1) % len(C)
         for k in range(8):
@@ -44,15 +60,15 @@ def band_part(L, r1, r2):
     tr = np.array(tr); g = np.cross(tr[:, 1] - tr[:, 0], tr[:, 2] - tr[:, 0]); mid = tr.mean(1)
     near = C[np.argmin(((mid[:, None, :2] - C[None])**2).sum(2), 1)]; out = np.c_[mid[:, :2] - near, mid[:, 2]]
     fl = (g*out).sum(1) < 0; tr[fl] = tr[fl][:, ::-1]
-    ldr._DYN[name] = dict(tris=tr.astype(np.float32), cols=np.full(len(tr), 16), snaps=[], title='Rubber Belt Round 15 /  1.6 (formed)')
+    ldr._DYN[name] = dict(tris=tr.astype(np.float32), cols=np.full(len(tr), 16), snaps=[], title='Rubber Belt Round (formed)')
     return name[:-4]
 def band_len(L, r1, r2): return 2*np.hypot(L, r2 - r1) + np.pi*(r1 + r2) + 2*np.pi*2.0
-def band_force(L, r1=6.0, r2=10.0):
+def band_force(L, r1=6.0, r2=10.0, id='85543'):
     """N, rubber (Mooney) with 0.6 MPa shear modulus: an assumption, not measured"""
-    lam = band_len(L, r1, r2)/SLACK; A = np.pi*0.8**2
+    lam = band_len(L, r1, r2)/SLACK[id]; A = np.pi*0.8**2
     return 2*0.6*A*max(lam - 1/lam**2, 0)
 
-def ret_band(sx, e, n, rod, zb, top, side, body, pb, zf=250.0, xf=None, sg=1):
+def ret_band(sx, e, n, rod, zb, top, side, body, pb, zf=250.0, xf=None, sg=1, id='85543'):
     """rod: (dx, y) of the tool's rod that carries the pin; zb: z of its block at e = 0; top: top of the front wall; the rod's course must be the top one.
     sg = -1: built on the far side (z -> -z)."""
     dx, y = rod; assert abs(top - (y - 10)) < 1e-6, (n, top, y)
@@ -63,8 +79,10 @@ def ret_band(sx, e, n, rod, zb, top, side, body, pb, zf=250.0, xf=None, sg=1):
     a = np.array([xp, zb + e]); b = np.array([xf, zf]); L = np.linalg.norm(b - a); u = (b - a)/L
     M = np.eye(4); M[:3, 0] = (u[0], 0, u[1]); M[:3, 2] = (0, 1, 0); M[:3, 1] = np.cross(M[:3, 2], M[:3, 0]); M[:3, 3] = (a[0], y - 22, a[1])
     bb = pb + '_band'; lcheck.RESTING[bb] = 'rubber band stretched round two posts'
-    f('band', band_part(L, 6.0, 10.0), RED, M, bb)
+    f('band', band_part(L, 6.0, 10.0, id), RED, M, bb)
+    FORCES[n] = max(FORCES.get(n, 0), band_force(L, id=id)); REST[n] = min(REST.get(n, 9), band_len(L, 6.0, 10.0)/SLACK[id])
     return L
+FORCES, REST = {}, {}
 
 def ret_beam(sx, e, n, body, pb, z0=176.0, y=-278.0, x=-160.0, zf=257.0):
     """drive set: the band runs round the tool's upright frame beam (centre z0) and a pin on an axle through the wagon's walls"""

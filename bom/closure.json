@@ -1,0 +1,52 @@
+{
+ "table": {
+  "floor tiles under the tracks": {
+   "lay": 1818
+  },
+  "tracks": {
+   "lay": 199
+  },
+  "baseplates": {
+   "floor": 146
+  },
+  "robots and robot modules": {
+   "chain": 622,
+   "push": 80,
+   "bought": 5,
+   "hang": 4,
+   "lay": 17
+  },
+  "wagons and locos": {
+   "lay": 1325,
+   "hang": 280,
+   "push": 1536,
+   "bought": 88,
+   "chain": 72
+  },
+  "fixed brick structures": {
+   "lay": 7329,
+   "side": 153,
+   "hang": 45,
+   "push": 246,
+   "bought": 42
+  },
+  "moving parts of the presses and stations": {
+   "push": 1063,
+   "hang": 257,
+   "lay": 622,
+   "bought": 8,
+   "chain": 306,
+   "side": 2
+  }
+ },
+ "bodies": {
+  "carL": 187,
+  "carR": 33,
+  "carr": 44,
+  "pinz": 2,
+  "piny": 2,
+  "lever": 8,
+  "cband": 1,
+  "ramb": 20
+ }
+}

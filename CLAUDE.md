@@ -64,6 +64,7 @@ Python in `src/`; nothing important lives outside this repo except the public LD
   press, wait ahead of it, back in, take the kit. `pinst.py`: pin press, a small wagon beside the resting parts train pushes the three
   pins into the shoulder brick.
 - Docking: `dock.py` (index arm + posts, buffers, rubber bands, spacer; `ldr._DYN` holds parts shaped by code, `filmS.band_object` stretches them in a film), `sim/index_sim.py`.
+- `closure.py` (how much of the factory can be built by what), `layer.py` (the bricklayer, robots build the factory).
 - Tools: `tools.py` (hook, gripper = two pegs 6553 on the cross axle; every joint along the motor's output axis), `toolst.py` (tool press on lane UA with supply train on
   lane E: beam, motor axle, cross axle, head), `shoulder.py` (tool station: the tool wagon pushes the finished tool into the kit motor).
 - Arm press: `armst.py` (configs `placer`, `lifter` of `line3.CFG`: one supply wagon and one push per part group, 12 / 11 steps in `steps(kind)`,
@@ -151,11 +152,31 @@ A loco's wheel sensor stops a wagon to a few mm (assumed 3-5); LEGO holes catch 
   below y -215 may stick out behind the wagons further than z 405.
 - Not done for the other lines (kit, tool, arm press): same arm or buffers should do.
 
-### OPEN: what pulls the tools back
-The pushers only press; until 2026-12-24 the model simply moved the tools back. Now a rubber band (85543, `dock.ret_band`) on each supply tool, on the handover plungers and on the track
-wagon. Geometry is clash-free, BUT stretched it pulls with an estimated 4-7 N, also on the wagon it is hooked to, at the top: a 1 N wagon would lift off the rails (0.2 N tips it).
-`dock.spacer` (low bar between the wagons) is not enough. So the bands are a placeholder. Idea: a latch on the pusher's head (L-beam 32140 that falls over the tool's yoke
-by gravity and is lifted by a fixed ramp at the pusher's rest position) plus a low wall behind the supply wagons like `HWALL`. The tools of the other presses have no return at all yet.
+### What pulls the tools back (2026-12-24, `src/dock.py`)
+The pushers only press. On the unit line a rubber band brings each tool back (`ret_band`: 85545 / 85546, estimated 3-4 N stretched, at least a few % stretch at rest).
+The band also pulls the light wagon over, so two axle tails of every supply wagon run 2 LDU under a beam beside the track (`hold_downs`): about 7 N upwards per wagon
+against 32 studs. At the handover the wagons' axle ends butt against each other. Rubber stiffness is an assumption.
+OPEN: the wagons of the tool press, arm press, tool station and the kit fork have no return yet: same bands and beams should do.
+Tails of parked tools: everything that sticks out behind a supply wagon passes all pushers further out when the train backs off (rest front of a pusher: ZM - 70). Two tools
+did brush them; now ZM 590 (S0-S3) and 610 (S4-S7) with contact axles. Check the back-off phase in 0.25 s steps after any change there.
+
+### Self-replication: where we stand (2026-12-24, `src/closure.py`)
+`python3 closure.py` sorts every part of the line by how it could be put in place. 16265 parts: 11310 can be put down from above, 2925 are pushed on along an axis, 1000 chain
+links / bands / cables, 143 bought pieces (hub, motor, magnets). Floor tiles under straight track are gone (`rails.jumpers`: four jumper plates per straight), curves still have them.
+Factory -> robots: all four robots are made from single parts (see Status). Robots -> factory, today:
+1. **Bricklayer** (`layer.py`, below): 6646 parts = 41 % (everything on the ground, with studs, up to ten bricks high).
+2. **Brick press** for wagon walls (`site_wagon.py`): first of about 1960 stacked parts on wagons and machines.
+Missing, by size: parts pushed on sideways in wagons and machines (2925; a general push station fed by nests, like the unit line, is the natural next step), tiles (2017, no stud to
+grip), stacked parts on wagons and machines, brick structures above ten bricks (683), baseplates (146), filling the nests of the parts trains, cables.
+
+### Bricklayer (`src/layer.py`, `sim/layer_check.py`)
+Gantry on two tracks (centres z +-400), parts train on a third lane inside (z 240), site z -290 .. 130. Three hubs, no cable: side cars drive a pinion on a ground rack
+(3743 on 32 LDU) through 40:24, the upright hub on the carriage drives across (8T on the rack of the rear beam) and the ram (24T on 18942). Racks: 8 LDU a tooth.
+- grip: 1x1 foot on ONE stud of a loose part; the studs below hold it better, so the foot comes off. Never use it on tiles. press: foot half a stud off, two studs at a time.
+- weight 10 N, at least 6.5 N press everywhere (two studs: 2-4 N assumed); position error about +-0.3 mm (assumed 3 deg play in the hub's output, approach from one side).
+- the ram must run without play (2 LDU at the guide = 8 at the foot): two fixed pins, opposite them a wheel on a lever pulled by a rubber band.
+- `plan(parts)` turns any upright structure of the model into picks, places and presses, `timeline` into motion. Demo: 55 parts of `tline.guide_wall` in 6 minutes, 420 time points
+  without a clash. NOT simulated: whether a brick finds its studs with 0.3 mm error (plan: press lightly and wiggle until the ram's sensor feels it drop).
 
 ## 6. Working method that worked
 1. Design a station in its own frame, test it alone with a small script (build parts list → `lcheck.run`), at several

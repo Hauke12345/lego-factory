@@ -33,7 +33,7 @@ def s_S(z): return ZS0 - z
 
 # pushers: canonical XM offset from the cart's sx (-40) and ZM; contact faces checked in tunit tests
 # long-stroke cranks (rc 60): the faces stand 64 back from the retracted yokes, so a backing-off supply train passes every pusher
-SUP_PUSH = {'pin': (40, 590), 'tpin': (-100, 570), 'hpin': (-160, 590), 'vbeam': (-20, 570), 'tee': (-80, 570), 'hbeam': (-160, 590), 'axles': (-140, 590), 'driveset': (-140, 590)}
+SUP_PUSH = {'pin': (40, 590), 'tpin': (-100, 590), 'hpin': (-160, 610), 'vbeam': (-20, 590), 'tee': (-80, 590), 'hbeam': (-160, 610), 'axles': (-140, 610), 'driveset': (-140, 610)}
 RCS = 60
 H_PUSH = (-90, 370)                               # handover (B-type pusher, pushes +z; long-stroke crank)
 trs = tunit.trs
@@ -120,6 +120,9 @@ HWALL = (-1360.0, 1350.0, 2)                      # behind the track wagon at th
 GW_ROT = -90
 GW_TILE = asm2.col3((0, 0, 1), (-1, 0, 0), (0, -1, 0))                             # tile 1x4 upright, its face towards the lane (+x)
 
+def hold_z(side):
+    """world z of the parked supply wagons' middles"""
+    return [float((cart_G('S' + side, s_S(ZK[k]), 260.0*(1 if side == 'A' else -1)) @ np.array([-30.0, 0, 0, 1]))[2]) for k in range(len(ZK))]
 def index_z(k):
     """|z| of the index arm's wheel when the build wagon stands at station k"""
     W = rails._loco_frame('TA', rails.loco_s('TA', s_T(ZK[k])))
@@ -143,7 +146,8 @@ def build_side(side, st):
     cur (stage being pushed or None), ce (its supply offset), ctheta, htheta, train_dz (supply train backed off by),
     loaded (set of stages whose part is still on its supply wagon)."""
     sg = 1 if side == 'A' else -1
-    guide_wall(side); dock.buffers(side); index_posts(side); guide_wall(side, HWALL, 'hw', True, 20)
+    guide_wall(side); dock.buffers(side); index_posts(side)
+    dock.hold_downs(f'{side}hd', hold_z(side), -1710.0); guide_wall(side, HWALL, 'hw', True, 20)
     # ---- build wagon + unit
     off = st.get('ix_off', 0.0); rails.IDX['T' + side] = st.get('ix_ang', dock.A_UP)
     def bld(sx0):
@@ -231,6 +235,10 @@ def build_side(side, st):
 
 def layout(taken):
     """tracks, tile carpets and the baseplate cells this line needs (returned)."""
+    import stops
+    for side in 'AB':
+        for z in hold_z(side):
+            for d in (-80, 80): zc = 20*round((z - 10)/20) + 10 + d; stops.reserve(taken, -1380.0, -1340.0, zc - 40, zc + 40)       # feet of the hold-down beams
     cells = set()
     for side in ('A', 'B'):
         for L in ('T' + side, 'S' + side):
