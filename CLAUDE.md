@@ -176,7 +176,8 @@ Gantry on two tracks (centres z +-400), parts train on a third lane inside (z 24
 - weight 10 N, at least 6.5 N press everywhere (two studs: 2-4 N assumed); position error about +-0.3 mm (assumed 3 deg play in the hub's output, approach from one side).
 - the ram must run without play (2 LDU at the guide = 8 at the foot): two fixed pins, opposite them a wheel on a lever pulled by a rubber band.
 - `plan(parts)` turns any upright structure of the model into picks, places and presses, `timeline` into motion. Demo: 55 parts of `tline.guide_wall` in 6 minutes, 420 time points
-  without a clash. NOT simulated: whether a brick finds its studs with 0.3 mm error (plan: press lightly and wiggle until the ram's sensor feels it drop).
+  without a clash. `sim/stud_find.py` (MuJoCo, 2x2 brick, sharp edges): straight down the brick
+  finds its studs only within 0.2 mm (6 of 20), with a 0.8 mm spiral 20 of 20 from up to 0.6 mm off, in about a second. NOT simulated: the clamping force of the studs.
 
 ## 6. Working method that worked
 1. Design a station in its own frame, test it alone with a small script (build parts list → `lcheck.run`), at several

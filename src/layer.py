@@ -5,6 +5,7 @@ Three hubs, no cable: one on each side drives a pinion on a rack beside the trac
 one of its motors moves the carriage across (pinion on a rack on the rear beam), the other one the ram up and down.
   grip  : the foot is a 1x1 brick; pressed on ONE stud of a loose part it holds it (1 .. 3 N; a part weighs 0.05 N)
   place : the part's own studs, two or more, hold better than that one: the foot comes off when the ram goes up
+  find  : on the stud tops the foot draws a small spiral (0.8 mm) until the part drops onto its studs
   press : then the foot steps along the part half a stud off (nothing sticks) and presses two studs at a time, 4 .. 5 N; the machine weighs 7 N
 Frame: x along the tracks (+x = forward, the parts train comes from there), z across, y down, ground 0. xg = x of the gantry's middle,
 zc = z of the carriage (axis of its hub's outputs), r = travel of the ram (0 = up).
@@ -155,7 +156,12 @@ def plan(parts):
         for k, x in enumerate(X):
             for z in (Z if k % 2 == 0 else Z[::-1]):
                 if inside((x, z)): pr.append((float(x), float(z)))
-        out.append(dict(p=parts[i], lo=lo, hi=hi, grip=(float(g[0]), float(g[1])), press=pr, dg=(float(g[0] - c[0]), float(g[1] - c[2]))))
+        lim = {}                                                    # how far the search spiral may go to each side: not into a neighbour that is already there
+        for ax, o in ((0, 2), (2, 0)):
+            for sg in (-1, 1):
+                gap = [(B[j][0][ax] - hi[ax]) if sg > 0 else (lo[ax] - B[j][1][ax]) for j in order[:n] if min(hi[1], B[j][1][1]) - max(lo[1] - 4, B[j][0][1]) > .5 and min(hi[o], B[j][1][o]) - max(lo[o], B[j][0][o]) > .5]
+                lim[ax, sg] = min([2.0] + [max(g_, 0.0) for g_ in gap if g_ > -3])
+        out.append(dict(lim=lim, p=parts[i], lo=lo, hi=hi, grip=(float(g[0]), float(g[1])), press=pr, dg=(float(g[0] - c[0]), float(g[1] - c[2]))))
     return out
 VX_, VZ_, VR_ = 260.0, 360.0, 420.0                                 # speeds, LDU / s (100, 145, 170 mm/s)
 def timeline(steps, x0):
@@ -169,7 +175,10 @@ def timeline(steps, x0):
         cx, cz = nest(st, q); Tr.append((K[-1][0], gx - st['dg'][0] - cx + w*WPIT))                                  # the nest comes to where the part is needed: only the carriage moves
         go(xf=gx, zf=ZS + cz + st['dg'][1]); h = st['hi'][1] - st['lo'][1]
         go(yf=Y_NEST - h); K.append((K[-1][0] + 0.15,) + K[-1][1:4] + (n,)); go(yf=FY, held=n)
-        go(zf=gz, held=n); go(yf=top - 4, held=n); go(yf=top, held=n); K.append((K[-1][0] + 0.15,) + K[-1][1:4] + (None,)); done.append(K[-1][0])
+        go(zf=gz, held=n); go(yf=top - 4, held=n); q0 = K[-1]
+        for j in range(1, 9):                                        # on the stud tops: a small spiral until it drops (sim/stud_find.py: without it only 6 of 20 at 0.2 mm error)
+            rr = 2.0*(j/8 if j < 8 else 0); L = st['lim']; K.append((q0[0] + 0.1*j, q0[1] + np.clip(rr*np.cos(2.4*j), -L[0, -1], L[0, 1]), q0[2] + np.clip(rr*np.sin(2.4*j), -L[2, -1], L[2, 1]), q0[3], n))
+        go(yf=top, held=n); K.append((K[-1][0] + 0.15,) + K[-1][1:4] + (None,)); done.append(K[-1][0])
         for x, z in st['press']:
             go(yf=top - 16); go(xf=x, zf=z); go(yf=top - 4)
         go(yf=FY)

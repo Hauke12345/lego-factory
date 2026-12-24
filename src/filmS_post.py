@@ -11,7 +11,7 @@ CAP = {'over': ('The factory', 'Trains bring single parts from outside, finished
        'armp': ('Arm press', 'Twelve pushes build the long arm of the placer, from single parts'),
        'toolp': ('Tool station', 'The placer gets its arm'),
        'lay': ('The bricklayer', 'One stud holds the brick, the studs below hold it better. Then it is pressed on, two studs at a time'),
-       'layall': ('A robot builds the factory', 'One machine for 73 % of all parts: here a piece of the line\'s guide wall, 55 parts in 6 minutes'),
+       'layall': ('A robot builds the factory', 'One machine lays 4 of 10 of its parts: here a piece of the line\'s guide wall, 55 parts in 7 minutes'),
        'dock': ('Finding the exact spot', 'The wagon stops 4 mm off. An arm drops a small wheel into a notch and settles it'),
        'band': ('Push and pull back', 'The press pushes the pin in; a rubber band brings the tool back'),
        'wagon': ('The loop closes', 'A robot feeds bricks for a new wagon; the ram centres them and presses them home'),
