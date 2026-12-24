@@ -14,6 +14,8 @@ RXs = -3201.5
 SHOTS = {
  'lay':      (31.2, 57.0, 11.0, (760, -330, -400), (700, -320, -330), (30, -125, 30), (30, -125, 30), 34, 1500),
  'layall':   (0.0, 405.0, 9.0, (1180, -470, -600), (1140, -470, -480), (0, -200, 0), (0, -200, 0), 35, 2200),
+ 'chas':     (0.0, 44.0, 13.0, (700, -520, -690), (640, -470, -600), (30, -130, -30), (60, -130, -40), 34, 1700),
+ 'wheels':   (0.0, 14.3, 12.0, (640, -640, 760), (560, -640, 640), (20, -120, 40), (30, -125, 20), 34, 1700),
  'dock':     (31.9, 33.5, 7.0, (-2330, -470, 3230), (-2290, -440, 3160), (-1850, -125, 2960), (-1850, -125, 2960), 40, 1300),
  'band':     (32.4, 34.6, 6.5, (-1330, -640, 2270), (-1370, -620, 2260), (-1590, -190, 2600), (-1590, -190, 2600), 38, 1200),
  'push':     (40.6, 45.0, 7.0, (-420, -640, 3500), (-470, -600, 3570), (-1080, -200, 3740), (-1120, -200, 3760), 36, 1200),
@@ -73,7 +75,7 @@ def family(t):
         a0, a1 = A[kind]; g = w(.3 + .5*k, 2.0 + .5*k) - w(3.6 + .4*k, 5.2 + .4*k)
         variants.robot(kind, asm2.T(x, variants.ground(0.0), 40), a0 + (a1 - a0)*g, 0.0, tag=kind)
     return P
-SCENE = {'lay': lambda t: __import__('layer').build(t), 'layall': lambda t: __import__('layer').build(t), 'wagon': lambda t: __import__('site_wagon').build(min(t, 43.55)), 'family': lambda t: family(t), 'lifter': lambda t: __import__('variants').build('lifter', min(t, 9.19))}
+SCENE = {'chas': lambda t: __import__('layer_wagon').build(t), 'wheels': lambda t: __import__('wheelst').build(t), 'lay': lambda t: __import__('layer').build(t), 'layall': lambda t: __import__('layer').build(t), 'wagon': lambda t: __import__('site_wagon').build(min(t, 43.55)), 'family': lambda t: family(t), 'lifter': lambda t: __import__('variants').build('lifter', min(t, 9.19))}
 def parts(shot, f):
     if shot == 'dock': import tline; tline.OFF0 = -10.0                                  # the build wagon stops 4 mm off
     ctr = lerp(SHOTS[shot][5], SHOTS[shot][6], .5) if shot == 'unit' else np.array(SHOTS[shot][5]); R = SHOTS[shot][8] + (1300 if shot == 'unit' else 0); out = {}

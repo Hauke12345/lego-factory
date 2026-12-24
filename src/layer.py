@@ -1,4 +1,4 @@
-"""The bricklayer: a gantry on two tracks that lays everything in the factory that can be put down from above (closure.py: 73 % of all parts),
+"""The bricklayer: a gantry on two tracks that lays everything in the factory that can be put down from above (closure.py: 41 % of all parts),
 straight onto the baseplates, course by course, from a train that brings the parts lying loose in stud-free nests.
 
 Three hubs, no cable: one on each side drives a pinion on a rack beside the track (no wheel slip), the third stands upright on the carriage,
@@ -164,6 +164,7 @@ def plan(parts):
         out.append(dict(lim=lim, p=parts[i], lo=lo, hi=hi, grip=(float(g[0]), float(g[1])), press=pr, dg=(float(g[0] - c[0]), float(g[1] - c[2]))))
     return out
 VX_, VZ_, VR_ = 260.0, 360.0, 420.0                                 # speeds, LDU / s (100, 145, 170 mm/s)
+def slot(st, n): return st.get('slot') or divmod(n, 2)                  # wagon and nest of step n
 def timeline(steps, x0):
     """keys (t, xg, zc, r, held step or None); parts train position keys (t, x of wagon 0); placed times"""
     K = [(0.0, x0, -200.0, 0.0, None)]; Tr = [(0.0, None)]; done = []
@@ -171,14 +172,16 @@ def timeline(steps, x0):
         t, xg, zc, r, _ = K[-1]; a = xg if xf is None else xf - XC - FOOT[0]; b = zc if zf is None else zf - FOOT[1]; c = r if yf is None else yf - FY
         dt = max(abs(a - xg)/VX_, abs(b - zc)/VZ_, abs(c - r)/VR_, 0.0); K.append((t + (dt + 0.12 if dt else 0.05), a, b, c, held))
     for n, st in enumerate(steps):
-        gx, gz = st['grip']; top = st['lo'][1]; w, q = divmod(n, 2)
+        gx, gz = st['grip']; top = st['lo'][1]; w, q = slot(st, n)
         cx, cz = nest(st, q); Tr.append((K[-1][0], gx - st['dg'][0] - cx + w*WPIT))                                  # the nest comes to where the part is needed: only the carriage moves
         go(xf=gx, zf=ZS + cz + st['dg'][1]); h = st['hi'][1] - st['lo'][1]
         go(yf=Y_NEST - h); K.append((K[-1][0] + 0.15,) + K[-1][1:4] + (n,)); go(yf=FY, held=n)
-        go(zf=gz, held=n); go(yf=top - 4, held=n); q0 = K[-1]
-        for j in range(1, 9):                                        # on the stud tops: a small spiral until it drops (sim/stud_find.py: without it only 6 of 20 at 0.2 mm error)
+        go(xf=gx - st.get('slide', 0.0), zf=gz, held=n); go(yf=top - 4, held=n); q0 = K[-1]
+        for j in range(1, 9 if 'slide' not in st else 1):                                        # on the stud tops: a small spiral until it drops (sim/stud_find.py: without it only 6 of 20 at 0.2 mm error)
             rr = 2.0*(j/8 if j < 8 else 0); L = st['lim']; K.append((q0[0] + 0.1*j, q0[1] + np.clip(rr*np.cos(2.4*j), -L[0, -1], L[0, 1]), q0[2] + np.clip(rr*np.sin(2.4*j), -L[2, -1], L[2, 1]), q0[3], n))
-        go(yf=top, held=n); K.append((K[-1][0] + 0.15,) + K[-1][1:4] + (None,)); done.append(K[-1][0])
+        go(yf=top, held=n)
+        if 'slide' in st: go(xf=gx, held=n)                          # onto a smooth rail: pushed under two lips, they hold it down when the foot goes up
+        K.append((K[-1][0] + 0.15,) + K[-1][1:4] + (None,)); done.append(K[-1][0])
         for x, z in st['press']:
             go(yf=top - 16); go(xf=x, zf=z); go(yf=top - 4)
         go(yf=FY)
@@ -214,18 +217,16 @@ def train_x(t):
     (a, x), (b, y) = tk[i], tk[i + 1]; u = np.clip((t - a)/(b - a), 0, 1); return x + (y - x)*(0.5 - 0.5*np.cos(np.pi*u))
 def nest(st, q):
     """centre of the part on its wagon (x, z): edges on the deck's stud grid"""
-    s = st['hi'] - st['lo']; return CELL[q] + (10 if round(s[0]/20) % 2 else 0), (10 if round(s[2]/20) % 2 else 0)
+    s = st['hi'] - st['lo']; return (CELL[q] if q < 2 else 0.0) + (10 if round(s[0]/20) % 2 else 0), (10 if round(s[2]/20) % 2 else 0)
 def wagon(w, x, t):
     S = scene(); b = f'pw{w}'; a = lambda n, p, c, M: add(f'pw{w}_{n}', p, c, T(x, 0, ZS) @ M, b); lcheck.RESTING[b] = 'rolls on the rails'
     a('deck', '3027', LBG, T(0, -92, 0)); rails.wagon_wheels(x, ZS, b, f'pw{w}')
     used = set(); foot = []
-    for q in (0, 1):
-        if 2*w + q < len(S['steps']):
-            st = S['steps'][2*w + q]; h = (st['hi'] - st['lo'])[[0, 2]]/2; c = nest(st, q); foot.append((c[0] - h[0], c[0] + h[0], c[1] - h[1], c[1] + h[1]))
-    for q in (0, 1):
-        n = 2*w + q
-        if n >= len(S['steps']): break
-        st = S['steps'][n]; cx, cz = nest(st, q); hx, hz = (st['hi'] - st['lo'])[[0, 2]]/2
+    here = [(n, st, slot(st, n)[1]) for n, st in enumerate(S['steps']) if slot(st, n)[0] == w]
+    for n, st, q in here:
+            h = (st['hi'] - st['lo'])[[0, 2]]/2; c = nest(st, q); foot.append((c[0] - h[0], c[0] + h[0], c[1] - h[1], c[1] + h[1]))
+    for n, st, q in here:
+        cx, cz = nest(st, q); hx, hz = (st['hi'] - st['lo'])[[0, 2]]/2
         def stud(i, x_, z_, part, y, c=DBG):
             k = (round(x_), round(z_))
             if abs(z_) > 55 or abs(x_) > 155 or k in used or (part == '3024' and any(a_ < x_ < b_ and c_ < z_ < d_ for a_, b_, c_, d_ in foot)): return
@@ -252,7 +253,7 @@ PHX = 21.0
 def build(t):
     S = scene(); P.clear(); xg, zc, r, held = at(S['K'], t)
     static(); th = xg*360/64 + PHX; bogie(xg, 'L', th); bogie(xg, 'R', th); legs_beams(xg); carriage(xg, zc, r); x0 = train_x(t)
-    for w in range((len(S['steps']) + 1)//2):
+    for w in range(max(slot(st, n)[0] for n, st in enumerate(S['steps'])) + 1):
         x = x0 - w*WPIT
         if abs(x - xg) < 620: wagon(w, x, t)
     fx, fz = xg + XC + FOOT[0], zc + FOOT[1]; fy = FY + r
@@ -261,7 +262,7 @@ def build(t):
         if held == n: D = (fx - st['grip'][0], fy - st['lo'][1], fz - st['grip'][1]); q['body'] = 'held'
         elif t >= S['done'][n] - 1e-6: D = (0, 0, 0)
         else:
-            w, k = divmod(n, 2); x = x0 - w*WPIT; cx, cz = nest(st, k); D = (x + cx - c[0], Y_NEST - st['hi'][1], ZS + cz - c[2]); q['body'] = f'load{n}'; lcheck.RESTING[q['body']] = 'lies loose in its nest'
+            w, k = slot(st, n); x = x0 - w*WPIT; cx, cz = nest(st, k); D = (x + cx - c[0], Y_NEST - st['hi'][1], ZS + cz - c[2]); q['body'] = f'load{n}'; lcheck.RESTING[q['body']] = 'lies loose in its nest'
             if abs(x - xg) > 620: continue
         q['M'] = T(*D) @ st['p']['M']; P.append(q)
     return P

@@ -167,7 +167,7 @@ WB = 60                                 # centres of the bricks under the base
 WAX = 80                                # half wheelbase: the brick's outer hole, where the L-beam turns down
 def wheel_parts(sx, zc):
     """[(name, part, colour, M, group)] of one wagon: brick / pin / beam / axle / wheel, straight on its lane"""
-    out = []
+    out = [('pl', '3032', DBG, T(sx, -60, zc), 'brick')]                                             # plate 4x6 under the bricks: ties them together, and the chassis slides on it while it is built
     for dx in (-WB, WB):
         d = 1 if dx > 0 else -1; x = sx + dx; xc = x + 20*d
         for sg in (-1, 1):
