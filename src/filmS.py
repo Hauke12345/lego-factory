@@ -23,7 +23,7 @@ SHOTS = {
  'pinp':     (30.0, 34.6, 5.5, (2480, -640, 2650), (2520, -560, 2770), (2930, -140, 3110), (2930, -140, 3100), 40, 1300),
  'unit':     (32.2, 54.6, 15.0, (-2360, -640, 2230), (-2360, -600, 4720), (-1660, -240, 2600), (-1650, -240, 5130), 37, 1700),
  'over':     (0.0, 41.0, 6.5, (5600, -2300, 5600), (-6600, -1900, 5200), (900, -100, 900), (-2300, -100, 700), 30, 99999),
- 'wagon':    (0.0, 38.1, 24.0, (-1230, -640, -560), (-1130, -620, -620), (-130, -215, -1150), (-130, -235, -1170), 34, 2300),
+ 'wagon':    (0.0, 43.5, 26.0, (-1300, -640, -640), (-1180, -640, -660), (-170, -230, -1170), (-170, -240, -1180), 34, 2300),
  'family':   (0.0, 7.0, 7.0, (-900, -640, -1900), (800, -560, -1950), (-20, -230, 0), (30, -230, 0), 31, 2300),
  'press':    (54.6, 66.8, 7.0, K(700, -760, 760), K(620, -640, 700), K(130, -230, 90), K(130, -270, 100), 40, 1500),
  'transfer': (34.3, 38.4, 5.5, K(560, -620, 700), K(520, -640, 800), K(110, -270, 70), K(60, -270, 130), 40, 1500),
@@ -69,7 +69,7 @@ def family(t):
         a0, a1 = A[kind]; g = w(.3 + .5*k, 2.0 + .5*k) - w(3.6 + .4*k, 5.2 + .4*k)
         variants.robot(kind, asm2.T(x, variants.ground(0.0), 40), a0 + (a1 - a0)*g, 0.0, tag=kind)
     return P
-SCENE = {'wagon': lambda t: __import__('site_wagon').build(min(t, 38.15)), 'family': lambda t: family(t), 'lifter': lambda t: __import__('variants').build('lifter', min(t, 9.19))}
+SCENE = {'wagon': lambda t: __import__('site_wagon').build(min(t, 43.55)), 'family': lambda t: family(t), 'lifter': lambda t: __import__('variants').build('lifter', min(t, 9.19))}
 def parts(shot, f):
     ctr = lerp(SHOTS[shot][5], SHOTS[shot][6], .5) if shot == 'unit' else np.array(SHOTS[shot][5]); R = SHOTS[shot][8] + (1300 if shot == 'unit' else 0); out = {}
     for p in (SCENE[shot](tnow(shot, f)) if shot in SCENE else line3.build(line3.cycle((tnow(shot, f)/41) % 1.0, CFG.get(shot, 'builder')))):

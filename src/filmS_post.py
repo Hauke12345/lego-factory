@@ -10,7 +10,7 @@ CAP = {'over': ('The factory', 'Trains bring single parts from outside, finished
        'tpress': ('Tool press', 'Beam, two axles and the hook become a tool'),
        'armp': ('Arm press', 'Twelve pushes build the long arm of the placer, from single parts'),
        'toolp': ('Tool station', 'The placer gets its arm'),
-       'wagon': ('The loop closes', 'The placer sets bricks on a new wagon of the line that builds robots; the ram presses them home'),
+       'wagon': ('The loop closes', 'A robot feeds bricks for a new wagon of the line that builds robots; the ram centres them and presses them home'),
        'toolb': ('Tool station', 'The robot gets its gripper and tries it'),
        'toolt': ('Tool station', 'The robot gets its hook and tries it'),
        'family': ('Robot family', 'Builder, tug, placer, lifter: same machine, different tool'),

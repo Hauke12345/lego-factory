@@ -69,11 +69,11 @@ Python in `src/`; nothing important lives outside this repo except the public LD
   U-shaped siding lane G instead of lane E, own tool wagon `carrier()`; the arm is built level, `arms.FIT`). Test one step alone like
   `/work/t_arm.py`: module parts so far + `supply(step, e, ...)` at e = 98, 40, 14, 4, 0.
 - Robot family: `arms.py` (level parallel-link arm: `arm(add, 'place'|'fork', a)`, `angle_for(y)`), `variants.py` (robots builder, tug, placer,
-  lifter on one chassis + a working scene of the lifter), `site_wagon.py` (placer carries 1x16 Technic bricks on two pegs from a brick train onto a new supply
-  wagon of the track-unit line, a ram presses each course home: first step of robots building the factory). Run each file for its check.
+  lifter on one chassis + a working scene of the lifter), `site_wagon.py` (brick press: the lifter's fork brings 1x16 bricks from a train to a guide
+  slot over a new supply wagon of the track-unit line, a ram with a centring cap presses each course home: first step of robots building the factory). Run each file for its check.
 - Checks: `sweep_box.py CFG x0 x1 z0 z1 t ...` (one plan box of the full line, ~2 s per time point), `nightly.sh OUT OFFSET [region ...]` (all
   regions every 0.2 s on a frozen copy of src/), `sim/rigid.py builder|tug|placer|lifter` (is anything loose? is the drive real?),
-  `sim/forces.py` (press forces, tipping, back stops), `sim/grip.py` (grips and releases), `sim/balance.py` (tipping margins, assumed weights for hub/motor/sensor).
+  `sim/forces.py` (press forces, tipping, back stops), `sim/grip.py` (grips and releases), `sim/drop_sim.py N [scale]` (MuJoCo: bricks dropped into the brick press with random robot errors), `sim/balance.py` (tipping margins, assumed weights for hub/motor/sensor).
 - `sweep_chain.py CFG t ...`: clash check of only the station region of the full line (~7 s per time point instead of ~4 min).
 - Film: `filmS.py SHOT OUT.blend` writes a Cycles scene per shot, rendered with github.com/Hauke12345/WarpKernel.
 - Physics checks (`sim/closing/fork_sim.py`: closing fork, writes `fork_motion.npz`; `sim/closing/straight.py`: link 34 on the real meshes; MuJoCo 4, `pip install mujoco`, render with `MUJOCO_GL=egl`): `sim/sync_sim.py MODE OUT.npz` (drive
@@ -127,9 +127,18 @@ motors; eye-bracket station for the tug's B unit; final Cycles film.
 ### Grips (2026-12-24, `sim/grip.py`)
 Rule: never pull a part off studs unless something fixed holds the other side. One stud takes 1-3 N, a wagon weighs 0.5-1 N, a robot 3.2 N, the arm motor gives < 1 N.
 - Robot arms carry by gravity only: fork, or two pegs (6553) in the holes of Technic bricks. Hence the walls of the supply wagons are Technic 1x16 (`tunit.WALLB`).
-- A robot sets a brick on the studs (it rests 4 LDU high, `site_wagon.LOOSE`); a ram presses it home. The ram's foot is centred over a single row, so its tubes meet the studs.
 - Nests on trains have fences, no studs. The kit press grips by 5-6 studs and is stripped by posts whose ends stand half a stud off (jumper at the top).
 - `site_wall.py` and the placer's old demo are gone: they pressed bricks with the arm.
+
+### Docking (2026-12-24, `sim/drop_sim.py`)
+Rule: never ask a robot for better than a few mm. The placer's pegs need +-0.5 mm (Technic hole), so `site_wagon.py` uses the lifter's fork instead; the placer is still
+built by the line but has no job yet. How the brick press forgives errors:
+- pick up: the brick lies on two supports, the fork has 200 LDU of room between them and 9 LDU above and below.
+- slot: the robot drives `OVER` too far, the back guide stops and squares the brick; the fork lowers it to just above the wall and backs out, the front lips hold the brick.
+- cap on the ram: slanted lips (3665) on four sides and both ends centre the brick, pads half a stud off press it. The new wagon stands against a buffer (`buffer()`).
+- Result: 300/300 drops seated with +-4 mm sideways, +-2 mm forward and in height, +-2 deg; 160/180 with errors 1.5 times as large. First versions jammed: too high in the slot,
+  guides ending above the first course, no overdrive. The assumed errors are guesses; the stud joint itself is not simulated.
+Not checked yet: how exactly the wagons stop at the stations of the lines (same question, 0.5 mm for pins and axles).
 
 ## 6. Working method that worked
 1. Design a station in its own frame, test it alone with a small script (build parts list → `lcheck.run`), at several
