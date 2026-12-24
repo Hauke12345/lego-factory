@@ -108,6 +108,8 @@ def carrier(side, sx, e):
     a('pl_yoke', '40490', RED, T(sx - 20, Y0, (370 + e)*s) @ col3((0, 1, 0), (0, 0, 1), (1, 0, 0)), pb)
     for dx in (60, -100):
         for z in (355, 385): a(f'pl_b{dx}_{z}', '32123a', YEL, T(sx + dx, Y0, (z + e)*s), pb)
+    import dock
+    dock.ret_band(sx, e, f'pal{side}', (60, Y0), 105, -260, -1, b, pb, sg=s); dock.stop_bush(sx, e, f'pal{side}', (60, Y0), 235 - TR, pb, sg=s)
 
 # ---------------------------------------------------------------- crank pusher
 # Both hub motors drive the pusher, one crank on each side, each geared down 5:1 (8T on the motor, 40T on the crank axle).

@@ -157,8 +157,9 @@ def wagon_wheels(sx, zc, body, tag):
 LOCO_YB = RAIL_TOP - 22.9 - 50                    # deck top: wheel axle 50 below it, tread on the rail
 AX_F, AX_R = 140.0, -60.0                         # axle x in the hub frame (front axle under the outputs)
 LOCO_MID = 0.5*(AX_F + AX_R); LOCO_HALF = 0.5*(AX_F - AX_R)
-DRIVE_SIDE = {'KA': 1, 'KB': -1, 'A': -1, 'B': 1, 'UA': 1}                    # loco output that carries the wheel gears where the neighbour lane is close (others: away from the main line)
-def loco(W, tag, body, side=None):
+IDX = {}                                          # lane -> slope of its loco's index arm (dock.arm), on the hub output that does not drive
+DRIVE_SIDE = {'KA': 1, 'KB': -1, 'A': -1, 'B': 1, 'UA': 1, 'TA': -1, 'TB': 1}                    # loco output that carries the wheel gears where the neighbour lane is close (others: away from the main line)
+def loco(W, tag, body, side=None, idx=None):
     """W: 4x4 world frame of the loco (origin on the track centre line midway between the axles, x forward)."""
     yb = LOCO_YB
     a = lambda n, p, c, M: add(f'{tag}_{n}', p, c, W @ T(-LOCO_MID, 0, 0) @ M, body)
@@ -180,6 +181,9 @@ def loco(W, tag, body, side=None):
         a(f'out{sz}', '4519', BLK, T(AX_F, yb - 30, 74*sz) @ R('y', 90))            # 3L axle in the hub output (16 deep)
         a(f'g40{sz}', '3649', LBG, T(AX_F, yb - 30, 70*sz))
         a(f'g24{sz}', '3648b', LBG, T(AX_F, yb + 50, 70*sz))
+    if idx is not None:
+        import dock
+        dock.arm(a, AX_F, yb - 30, -zs[0], idx)
     lcheck.RESTING.setdefault(body, 'rolls on the rails')
 
 def loco_world(lane, s):
@@ -236,5 +240,5 @@ def train_couplers(lane, s_cart, tagc, bodyc, tagl, bodyl):
 def loco_at(lane, s_cart, tag, body, tagc, bodyc):
     zc, hx = _lane(lane)
     sl, W = train_couplers(lane, s_cart, tagc, bodyc, tag, body)               # drive end leads away from the cart
-    loco(W, tag, body, DRIVE_SIDE.get(lane))
+    loco(W, tag, body, DRIVE_SIDE.get(lane), IDX.get(lane))
     add(f'{tag}_cpl_p', '3022', DBG, W @ T(-LOCO_MID, 0, 0) @ T(-140, LOCO_YB + 8, 0), body)

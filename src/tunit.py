@@ -9,7 +9,7 @@ Every part reaches the unit by a sideways push along z; parts are brought by sup
 Side B is the mirror image (z -> -z), as in asm2.
 """
 import numpy as np
-import asm2, worker2, lcheck
+import asm2, worker2, lcheck, dock
 from asm2 import T, R, col3, add, P, Y0, LBG, DBG, BLK, WHT, RED, YEL, BLU, ORG
 
 ZB = -80.0                       # build-wagon lane centre (canonical z)
@@ -89,6 +89,11 @@ def build_wagon(sx, eh=0.0, body='bwag', pb='hplung'):
     for dx in (-40, -140, 60):
         for z in (-211, -241): f(f'hyb{dx}_{z}', '32123a', YEL, T(sx + dx, Y0, z + eh))
 
+    dock.spacer_block(sx, body)
+    dock.ret_band(sx, eh, 'bw', (-40, Y0), -52, -260, -1, body, pb, zf=-90.0); dock.stop_bush(sx, eh, 'bw', (-40, Y0), -75, pb)
+
+TR_LONG = {'pin': 108.0, 'vbeam': 108.0, 'tpin': 90.0, 'tee': 90.0, 'hpin': 70.0, 'hbeam': 70.0}       # these tools stand 60 .. 82 deep: pulled back far enough for the finished chain to pass
+def trs(stage): return TR_LONG.get(stage, TRS)
 # ---------------------------------------------------------------- supply wagons (lane centre z 260, push towards -z)
 def supply_base(sx, name, body='swag'):
     add(f'{name}_deck', '3027', LBG, T(sx, -92, 260), body)
@@ -121,6 +126,7 @@ def supply_pin(sx, e, body='swag', pb='splung'):
     f('yoke', '32524', RED, T(sx + 40, Y0, 360 + e) @ BEAMX)
     f('push', '4519', BLK, T(sx + 40, Y0, 370 + e) @ ROTZ)                                 # 340 .. 400: contact for the pusher
     f('pu1', '32123a', YEL, T(sx + 40, Y0, 345 + e)); f('pu2', '3713', YEL, T(sx + 40, Y0, 380 + e)); f('pu3', '32123a', YEL, T(sx + 40, Y0, 395 + e))
+    dock.spacer(sx, n, body); dock.ret_band(sx, e, n, (-20, Y0), 95, -260, 1, body, pb); dock.stop_bush(sx, e, n, (100, Y0), 235 - trs('pin'), pb)
 def supply_tpin(sx, e, body='swag', pb='splung'):
     """the T-beam's two long pins into the upright beam"""
     n = 'sp2'; supply_base(sx, n, body); wall_holes(sx, n, [(-160, Y0), (-40, Y0)], body)
@@ -130,6 +136,7 @@ def supply_tpin(sx, e, body='swag', pb='splung'):
         f(f'pl{dx}', '50451', BLK, T(sx + dx, Y0, 240 + e) @ ROTZ)                         # 80 .. 400
         for z in (95, 355, 385): f(f'pb{dx}_{z}', '32123a', YEL, T(sx + dx, Y0, z + e))
     f('yoke', '32524', RED, T(sx - 100, Y0, 370 + e) @ BEAMX)
+    dock.spacer(sx, n, body); dock.ret_band(sx, e, n, (-40, Y0), 110, -260, -1, body, pb); dock.stop_bush(sx, e, n, (-160, Y0), 235 - trs('tpin'), pb)
 def supply_hpin(sx, e, body='swag', pb='splung'):
     """the foot beam's two pins into the T-beam (one above the other): the thin beam is carried by a thick one on two short axles"""
     n = 'sp4'; supply_base(sx, n, body); wall_holes(sx, n, [(-160, -290), (-160, -330)], body)
@@ -140,9 +147,10 @@ def supply_hpin(sx, e, body='swag', pb='splung'):
         for z in (115, 145): f(f'cb{y}_{z}', '32123a', YEL, T(sx - 160, y, z + e))
     for y in (-290, -330):
         f(f'pl{y}', '50451', BLK, T(sx - 160, y, 270 + e) @ ROTZ)                          # 110 .. 430
-        for z in (115, 145, 375, 405): f(f'pb{y}_{z}', '32123a', YEL, T(sx - 160, y, z + e))
+        for z in ((115, 375, 405) if y == -330 else (115, 145, 375, 405)): f(f'pb{y}_{z}', '32123a', YEL, T(sx - 160, y, z + e))
     f('yoke', '32316', RED, T(sx - 160, -290, 390 + e) @ BEAMY)                          # 5L: its lower end is in the pusher's face band
 
+    dock.spacer(sx, n, body); dock.ret_band(sx, e, n, (-160, -330), 150, -340, 1, body, pb); dock.stop_bush(sx, e, n, (-160, -290), 235 - trs('hpin'), pb)
 def supply_vbeam(sx, e, body='swag', pb='splung'):
     """upright beam with the hub pin, and the drive axle: its outer end sits 20 deep in a round hole, a coaxial rod end to end behind it
     (the axle has to go on first: once the T-beam and the foot beam stand out, the unit could not drive past it any more)."""
@@ -158,6 +166,7 @@ def supply_vbeam(sx, e, body='swag', pb='splung'):
     f('yb-100', '32123a', YEL, T(sx - 100, Y0, 355 + e))                                    # pushed by the yoke, taken back by the sleeve
     f('yoke', '40490', RED, T(sx - 40, Y0, 370 + e) @ BEAMX)                               # 9L: sx-120 .. sx+40
 
+    dock.spacer(sx, n, body, zw=280); dock.ret_band(sx, e, n, (40, Y0), 105, -260, -1, body, pb, zf=290); dock.stop_bush(sx, e, n, (40, Y0), 275 - trs('vbeam'), pb)
 def supply_tee(sx, e, body='swag', pb='splung'):
     """T-beam with its two pins: a second T on two rods is the tool; two short axles through its crossbar enter the free holes of the part."""
     n = 'sp3'; supply_base(sx, n, body)
@@ -172,9 +181,10 @@ def supply_tee(sx, e, body='swag', pb='splung'):
         f(f'tip{y}', '4519', BLK, T(sx - 160, y, 115 + e) @ ROTZ)                          # 85 .. 145: 15 deep in the part
         f(f'tb{y}', '32123a', YEL, T(sx - 160, y, 145 + e))
     for y in (-230, Y0, -270): f(f'tpad{y}', '3713', RED, T(sx - 160, y, 110 + e))         # full bushes: push the part's crossbar
-    f('pl-40', '3708', BLK, T(sx - 40, Y0, 280 + e) @ ROTZ)                                # 160 .. 400: guides the yoke's free end
+    f('pl-40', '50451', BLK, T(sx - 40, Y0, 240 + e) @ ROTZ)                               # 80 .. 400: guides the yoke's free end, carries the band's pin
     for z in (355, 385): f(f'yb-40_{z}', '32123a', YEL, T(sx - 40, Y0, z + e))
     f('yoke', '32524', RED, T(sx - 100, Y0, 370 + e) @ BEAMX)                             # 7L: sx-160 .. sx-40, pushed at sx-80
+    dock.spacer(sx, n, body); dock.ret_band(sx, e, n, (-40, Y0), 105, -260, 1, body, pb); dock.stop_bush(sx, e, n, (-40, Y0), 235 - trs('tee'), pb)
 TOOLT = np.array([[0, 0, -1, 0], [1, 0, 0, 0], [0, -1, 0, 0], [0, 0, 0, 1.0]])            # 60484 with the stem along +x, crossbar upright at x -40
 
 def supply_hbeam(sx, e, body='swag', pb='splung'):
@@ -187,6 +197,7 @@ def supply_hbeam(sx, e, body='swag', pb='splung'):
         for z in (375, 405): f(f'yb{y}_{z}', '32123a', YEL, T(sx - 160, y, z + e))
     f('yoke', '32316', RED, T(sx - 160, -290, 390 + e) @ BEAMY)                           # 5L: -330 .. -250 (lower end in the pusher face band)
 
+    dock.spacer(sx, n, body); dock.ret_band(sx, e, n, (-160, -330), 145, -340, 1, body, pb); dock.stop_bush(sx, e, n, (-160, -290), 235 - trs('hbeam'), pb)
 def supply_axles(sx, e, body='swag', pb='splung'):
     """each idler axle's outer end sits in a round-hole sleeve (9L beam), end to end with a coaxial plunger tip in the same hole; two tie
     plungers clamp the sleeve (bushes both sides), so it goes out and comes back with the yoke. Round holes: the axles stay put."""
@@ -196,7 +207,7 @@ def supply_axles(sx, e, body='swag', pb='splung'):
     f = lambda nn, p, c, M: add(f'{n}_{nn}', p, c, M, pb)
     for x, y in coax:
         f(f'pc{x}_{y}', '3708', BLK, T(sx + x, y, 267 + e) @ ROTZ)                         # 147 .. 387 (tip inside the sleeve hole)
-        f(f'pcb{x}_{y}', '32123a', YEL, T(sx + x, y, 162 + e))
+        if y == -170: f(f'pcb{x}_{y}', '32123a', YEL, T(sx + x, y, 162 + e))               # (the band's block sits there on the other one)
     for x, y in ties:
         f(f'pt{x}_{y}', '3708', BLK, T(sx + x, y, 241 + e) @ ROTZ)                         # 121 .. 361 (clears the neighbour pusher's rail)
         for z in (132, 162): f(f'ptb{x}_{y}_{z}', '32123a', YEL, T(sx + x, y, z + e))
@@ -209,6 +220,7 @@ def supply_axles(sx, e, body='swag', pb='splung'):
     f('push', '4519', BLK, T(sx - 140, Y0, 370 + e) @ ROTZ)                                # contact for the pusher: 340 .. 400
     for z in (345, 375): f(f'ybD_{z}', '32123a', YEL, T(sx - 140, Y0, z + e))
 
+    dock.spacer(sx, n, body); dock.ret_band(sx, e, n, (-160, -330), 167, -340, 1, body, pb); dock.stop_bush(sx, e, n, (-160, -290), 235 - trs('axles'), pb)
 def supply_sprockets(sx, e, body='swag', pb='splung', name='sp7'):
     """drive set: the three sprockets with the closed chain already round them (prefab from the chain station), sitting on
     fixed coaxial guides (tips 15 .. 19 LDU off the axle ends: the 20 wide sprockets bridge the gap). Round-hole 2L pads inside the chain loop, pinned to a frame
@@ -230,6 +242,7 @@ def supply_sprockets(sx, e, body='swag', pb='splung', name='sp7'):
     f('ppD', '6558', BLK, T(sx - 120, Y0, 176 + e) @ ROTZ)
     f('pl', '23948', BLK, T(sx - 140, Y0, 286 + e) @ ROTZ)                                 # 11L: 176 .. 396
     for z in (181, 211, 365, 395): f(f'plb{z}', '32123a', YEL, T(sx - 140, Y0, z + e))
+    dock.spacer(sx, n, body, zw=280); dock.ret_beam(sx, e, n, body, pb)
 
 SUPPLY = {'pin': supply_pin, 'tpin': supply_tpin, 'hpin': supply_hpin, 'vbeam': supply_vbeam, 'tee': supply_tee, 'hbeam': supply_hbeam, 'axles': supply_axles, 'driveset': supply_sprockets}
 def station_state(sx, stage, e, unit_body='unit'):

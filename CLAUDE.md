@@ -63,6 +63,7 @@ Python in `src/`; nothing important lives outside this repo except the public LD
   onto the kit wagon's fork with fixed stripper posts (`POSTS`); `state(kind, w)`, `station(side, st)`). Kit wagons run on an oval (`rails.LOOP`): stop at the port station, round to the
   press, wait ahead of it, back in, take the kit. `pinst.py`: pin press, a small wagon beside the resting parts train pushes the three
   pins into the shoulder brick.
+- Docking: `dock.py` (index arm + posts, buffers, rubber bands, spacer; `ldr._DYN` holds parts shaped by code, `filmS.band_object` stretches them in a film), `sim/index_sim.py`.
 - Tools: `tools.py` (hook, gripper = two pegs 6553 on the cross axle; every joint along the motor's output axis), `toolst.py` (tool press on lane UA with supply train on
   lane E: beam, motor axle, cross axle, head), `shoulder.py` (tool station: the tool wagon pushes the finished tool into the kit motor).
 - Arm press: `armst.py` (configs `placer`, `lifter` of `line3.CFG`: one supply wagon and one push per part group, 12 / 11 steps in `steps(kind)`,
@@ -138,7 +139,23 @@ built by the line but has no job yet. How the brick press forgives errors:
 - cap on the ram: slanted lips (3665) on four sides and both ends centre the brick, pads half a stud off press it. The new wagon stands against a buffer (`buffer()`).
 - Result: 300/300 drops seated with +-4 mm sideways, +-2 mm forward and in height, +-2 deg; 160/180 with errors 1.5 times as large. First versions jammed: too high in the slot,
   guides ending above the first course, no overdrive. The assumed errors are guesses; the stud joint itself is not simulated.
-Not checked yet: how exactly the wagons stop at the stations of the lines (same question, 0.5 mm for pins and axles).
+
+### Wagons finding their place (2026-12-24, `src/dock.py`, `sim/index_sim.py`)
+A loco's wheel sensor stops a wagon to a few mm (assumed 3-5); LEGO holes catch about 0.8 mm. How the unit line gets there:
+- build wagon: the second motor of its loco's hub (was idle) swings an arm with a small wheel into the notch between two round posts beside the track, small nudges of
+  the drive settle it. Simulation: 24/24 exact from up to 5 mm off, 22/24 from 6 mm; without nudges only 14/24 from 5 mm. The posts sit on an axle with bushes, so they can
+  stand anywhere (the train's pitch of 368 is not on the stud grid). They are low enough for the arm's own axle to pass over them while driving.
+- supply train: too heavy for the arm (8/24 from 5 mm); it stands against a buffer at its home. Its two stops at the chain station have nothing yet.
+- handover: build wagon and track wagon both stand against buffers; a wall (`tline.HWALL`) behind the track wagon takes the unit's friction.
+- Tried and dropped: a nose slide on every tool running into a funnel on the build wagon. It worked in simulation, but the train backs out past all pushers, and nothing
+  below y -215 may stick out behind the wagons further than z 405.
+- Not done for the other lines (kit, tool, arm press): same arm or buffers should do.
+
+### OPEN: what pulls the tools back
+The pushers only press; until 2026-12-24 the model simply moved the tools back. Now a rubber band (85543, `dock.ret_band`) on each supply tool, on the handover plungers and on the track
+wagon. Geometry is clash-free, BUT stretched it pulls with an estimated 4-7 N, also on the wagon it is hooked to, at the top: a 1 N wagon would lift off the rails (0.2 N tips it).
+`dock.spacer` (low bar between the wagons) is not enough. So the bands are a placeholder. Idea: a latch on the pusher's head (L-beam 32140 that falls over the tool's yoke
+by gravity and is lifted by a fixed ramp at the pusher's rest position) plus a low wall behind the supply wagons like `HWALL`. The tools of the other presses have no return at all yet.
 
 ## 6. Working method that worked
 1. Design a station in its own frame, test it alone with a small script (build parts list → `lcheck.run`), at several

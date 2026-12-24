@@ -130,9 +130,11 @@ def _load_raw(name):
     if not tris: return np.zeros((0, 3, 3)), np.zeros(0, int), snaps
     return np.concatenate(tris), np.concatenate(cols), snaps
 
+_DYN = {}                                       # parts shaped by code (dock.band_part): name -> dict as part() returns
 def part(name):
     """cached: dict(tris (N,3,3) LDU, cols (N,), snaps, title)"""
     name = name.lower() if name.lower().endswith('.dat') else name.lower() + '.dat'
+    if name in _DYN: return _DYN[name]
     fn = os.path.join(CACHE, name.replace('\\', '_') + '.pkl')
     if os.path.exists(fn): return pickle.load(open(fn, 'rb'))
     V, C, S = _load_raw(name)

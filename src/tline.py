@@ -12,6 +12,7 @@ import numpy as np
 import asm2, rails, tunit, lcheck
 from asm2 import T, R, add, P, LBG, DBG, YEL
 from rails import SEG
+import dock
 
 ZREF = 1520.0                                   # handover |z| (track wagon parked there on the lead-in)
 PITCH = 300 + 2*rails.ARM + 16                  # coupled cart centres
@@ -35,8 +36,7 @@ def s_S(z): return ZS0 - z
 SUP_PUSH = {'pin': (40, 590), 'tpin': (-100, 570), 'hpin': (-160, 590), 'vbeam': (-20, 570), 'tee': (-80, 570), 'hbeam': (-160, 590), 'axles': (-140, 590), 'driveset': (-140, 590)}
 RCS = 60
 H_PUSH = (-90, 370)                               # handover (B-type pusher, pushes +z; long-stroke crank)
-TR_LONG = {'pin': 108.0, 'vbeam': 108.0, 'tpin': 90.0, 'tee': 90.0, 'hpin': 70.0, 'hbeam': 70.0}       # these tools stand 60 .. 82 deep: pulled back far enough for the finished chain to pass
-def trs(stage): return TR_LONG.get(stage, tunit.TRS)
+trs = tunit.trs
 def e_sup(stage, theta): return float(np.clip(asm2.face_z(theta, SUP_PUSH[stage][1], RCS) - (SUP_PUSH[stage][1] - 190), 0, trs(stage)))
 def e_hand(theta): return float(np.clip(tunit.TRH - (asm2.face_z(theta, H_PUSH[1], RCS) - (H_PUSH[1] - 190)), 0, tunit.TRH))
 
@@ -88,11 +88,11 @@ def unit_M(side, dz):
     return T(0, 0, sg*dz) @ asm2.core_M0(0.0)                               # unit at canonical sx = -40 (core at px 0)
 
 GWALL = (-1860.0, 2350.0, 19)                     # face x, first z (studs: 0 mod 20), number of 160 long bays
-def guide_wall(side):
+def guide_wall(side, GW=None, tag='gw', flip=False, ext=0):
     """buttressed brick wall with a tiled rail behind the build wagon's lane. The pushers press the parts on from the other side; the wagon
     weighs about 2 N and would tip over, so its columns lean on this rail (2 LDU of air while it drives)."""
-    xf, z0, n = GWALL; sg = 1 if side == 'A' else -1; Q = R('y', 90)
-    def a(nm, part, col, x, y, z, rot=False): add(f'{side}gw_{nm}', part, col, T(x, y, sg*z) @ (Q if rot else np.eye(4)))
+    n00 = len(P); xf, z0, n = GW or GWALL; sg = 1 if side == 'A' else -1; Q = R('y', 90)
+    def a(nm, part, col, x, y, z, rot=False): add(f'{side}{tag}_{nm}', part, col, T(x, y, sg*z) @ (Q if rot else np.eye(4)))
     for i in range(n):
         c = z0 + 80 + 160*i; xb = xf - 40; w = xb - 20                                            # buttress centre, wall centre plane
         for k in range(8):
@@ -106,22 +106,46 @@ def guide_wall(side):
                 for j, zz in ((0, z0 + 30), (n - 1, z0 + 160*n - 30)):
                     if i == j: a(f'e{i}_{k}', '3002', col, w, y, zz, True)
         if i < n - 1: a(f'p0_{i}', '3034', DBG, xf - 40, -200, c + 80, True)
-        a(f'p1_{i}', '3034', LBG, xf - 20, -208, c, True); a(f'p2_{i}', '3460', LBG, xf - 50, -208, c, True)      # the rail stands two studs in front of the wall: room for the track's tiles and the loco's gears
+        if ext: a(f'p1_{i}', '3035', LBG, xf - 20, -208, c, True)                               # the rail one stud further out
+        else: a(f'p1_{i}', '3034', LBG, xf - 20, -208, c, True); a(f'p2_{i}', '3460', LBG, xf - 50, -208, c, True)      # the rail stands two studs in front of the wall: room for the track's tiles and the loco's gears
         for d in (-40, 40):
-            add(f'{side}gw_s{i}_{d}', '30414', DBG, T(xf - 10, -232, sg*(c + d)) @ R('y', GW_ROT)); [a(f'r{i}_{d}_{q}', '3010', DBG, xf - q, -232, c + d, True) for q in (30, 50)]
-        if i < n - 1:
-            for d in (40, 120): a(f't{i}_{d}', '2431', YEL, 0, 0, 0); P[-1]['M'] = T(xf + 8, -222, sg*(c + d + 0)) @ GW_TILE
+            add(f'{side}{tag}_s{i}_{d}', '30414', DBG, T(xf - 10 + ext, -232, sg*(c + d)) @ R('y', GW_ROT)); [a(f'r{i}_{d}_{q}', '3010', DBG, xf - q, -232, c + d, True) for q in ((10, 30, 50) if ext else (30, 50))]
+        if ext or i < n - 1:
+            for d in ((-40, 40) if ext else (40, 120)): a(f't{i}_{d}', '2431', YEL, 0, 0, 0); P[-1]['M'] = T(xf + 8 + ext, -222, sg*(c + d + 0)) @ GW_TILE
     for zz, nm in ((z0 + 40, 'a'), (z0 + 160*n - 40, 'z')): a(f'p0_{nm}', '3020', DBG, xf - 40, -200, zz, True)
+    if flip:                                                                                  # same wall facing -x
+        C = T(xf, 0, sg*(z0 + 80*n)); C = C @ R('y', 180) @ np.linalg.inv(C)
+        for p in P[n00:]: p['M'] = C @ p['M']
+HWALL = (-1360.0, 1350.0, 2)                      # behind the track wagon at the handover: the unit's friction on the guides would tip it
 GW_ROT = -90
 GW_TILE = asm2.col3((0, 0, 1), (-1, 0, 0), (0, -1, 0))                             # tile 1x4 upright, its face towards the lane (+x)
+
+def index_z(k):
+    """|z| of the index arm's wheel when the build wagon stands at station k"""
+    W = rails._loco_frame('TA', rails.loco_s('TA', s_T(ZK[k])))
+    return float((W @ np.array([rails.AX_F - rails.LOCO_MID - dock.ARM*np.cos(np.radians(IX_SEAT)), 0, 0, 1.0]))[2])
+IX_SEAT = dock.arm_angle(rails.LOCO_YB - 30)
+def index_posts(side):
+    sg = 1 if side == 'A' else -1
+    for k in range(len(ZK)): dock.posts(f'{side}ix{k}', -1890.0, sg*index_z(k), 1)
+OFF0 = 0.0                                        # film only: the build wagon stops this far (LDU) from its station until the arm has settled it
+def index_state(tau):
+    """(slope of the arm, how far the wagon still is off): down at the end of a drive, settled by the first 0.45 s of the push (free travel of the tool), up again while the tool goes back"""
+    for t0, t1, kind, dat in SEQ:
+        if kind == 'push' and t0 - 0.2 <= tau < t0 + 1.95:
+            up = max(1 - _ez((tau - t0 + 0.2)/0.25), _ez((tau - t0 - 1.65)/0.3)); off = OFF0*(1 - _ez((tau - t0 - 0.05)/0.4))
+            h = np.sqrt((dock.R_ROLL + dock.R_POST)**2 - (dock.HALF - min(abs(off), dock.HALF))**2) - dock.SEAT      # the wheel rides on a post while the wagon is off
+            return IX_SEAT + max((dock.A_UP - IX_SEAT)*up, float(np.degrees(np.arcsin(h/dock.ARM)))), off
+    return dock.A_UP, OFF0 if tau < SEQ[1][0] else 0.0
 
 def build_side(side, st):
     """st: bz (build wagon |z|), eh, stages (done on the build wagon), unit (True if a unit is on the build wagon),
     cur (stage being pushed or None), ce (its supply offset), ctheta, htheta, train_dz (supply train backed off by),
     loaded (set of stages whose part is still on its supply wagon)."""
     sg = 1 if side == 'A' else -1
-    guide_wall(side)
+    guide_wall(side); dock.buffers(side); index_posts(side); guide_wall(side, HWALL, 'hw', True, 20)
     # ---- build wagon + unit
+    off = st.get('ix_off', 0.0); rails.IDX['T' + side] = st.get('ix_ang', dock.A_UP)
     def bld(sx0):
         n0 = len(P); tunit.build_wagon(sx0, st['eh'], body=f'bwag{side}', pb=f'hplung{side}')
         if side == 'B': _mirror_new(n0)
@@ -130,9 +154,9 @@ def build_side(side, st):
             for q in unit_parts(side, unit_M(side, st['eh']), st['stages'], f'bunit{side}', f'tu{side}'): P.append(q)
         if st['cur'] and st['ce'] > 0 and st['cur'] not in st['stages']:
             for q in unit_parts(side, unit_M(side, part_off(st['cur'], st['ce'])), [st['cur']], f'part{side}', f'tp{side}'):
-                q['body'] = f'part{side}'; P.append(q)
-    rails.cart('T' + side, s_T(st['bz']), bld, -40.0, f'bwag{side}', f'bw{side}')
-    rails.loco_at('T' + side, s_T(st['bz']), f'bloco{side}', f'bloco{side}', f'bw{side}', f'bwag{side}')
+                q['body'] = f'part{side}'; q['M'] = T(-off, 0, 0) @ q['M']; P.append(q)      # (the tool holds it, not the wagon)
+    rails.cart('T' + side, s_T(st['bz']) + off, bld, -40.0, f'bwag{side}', f'bw{side}')
+    rails.loco_at('T' + side, s_T(st['bz']) + off, f'bloco{side}', f'bloco{side}', f'bw{side}', f'bwag{side}')
     lcheck.RESTING.update({f'bwag{side}': 'rolls on the rails', f'hplung{side}': 'slides in the build-wagon walls',
                            f'bunit{side}': 'hangs on the build stubs', f'part{side}': 'held by the supply tooling'})
     # ---- supply train
@@ -258,6 +282,7 @@ def state(t, tot):
             th = -np.pi*g; st.update(cur=dat, ctheta=th, ce=e_sup(dat, th))
     if st['cur'] in done:                      # retracting: the part is already on the unit, the tooling goes back
         st['retract'] = True
+    st['ix_ang'], st['ix_off'] = index_state(tau)
     st['stages'] = list(done); st['unit'] = bool(done) or st['cur'] is not None
     # supply train: parked with all parts before S0; after S4 it backs off, is restocked, comes back loaded
     u = (tau - SEQ[-1][0]) % tot                  # from the start of the last move (all parts used)

@@ -12,6 +12,8 @@ def C(x, y, z): return (-1710.0 + z, y, 5292.0 - x)           # chain station, s
 # shot: (t0, t1, seconds on screen, camera from, camera to, target from, target to, lens, cull radius)
 RXs = -3201.5
 SHOTS = {
+ 'dock':     (31.9, 33.5, 7.0, (-2330, -470, 3230), (-2290, -440, 3160), (-1850, -125, 2960), (-1850, -125, 2960), 40, 1300),
+ 'band':     (32.4, 34.6, 6.5, (-1330, -640, 2270), (-1370, -620, 2260), (-1590, -190, 2600), (-1590, -190, 2600), 38, 1200),
  'push':     (40.6, 45.0, 7.0, (-420, -640, 3500), (-470, -600, 3570), (-1080, -200, 3740), (-1120, -200, 3760), 36, 1200),
  'stop':     (4.0, 9.6, 6.0, (-4080, -1080, 760), (-4180, -1040, 860), (-4860, -500, 300), (-4870, -500, 300), 36, 1500),
  'tpress':   (1.6, 13.6, 13.0, (-4500, -1050, -720), (-4560, -980, -560), (-4900, -470, 120), (-4900, -520, 130), 40, 1400),
@@ -71,10 +73,12 @@ def family(t):
     return P
 SCENE = {'wagon': lambda t: __import__('site_wagon').build(min(t, 43.55)), 'family': lambda t: family(t), 'lifter': lambda t: __import__('variants').build('lifter', min(t, 9.19))}
 def parts(shot, f):
+    if shot == 'dock': import tline; tline.OFF0 = -10.0                                  # the build wagon stops 4 mm off
     ctr = lerp(SHOTS[shot][5], SHOTS[shot][6], .5) if shot == 'unit' else np.array(SHOTS[shot][5]); R = SHOTS[shot][8] + (1300 if shot == 'unit' else 0); out = {}
     for p in (SCENE[shot](tnow(shot, f)) if shot in SCENE else line3.build(line3.cycle((tnow(shot, f)/41) % 1.0, CFG.get(shot, 'builder')))):
         d = p['M'][:3, 3] - ctr
         if np.hypot(d[0], d[2]) >= R: continue
+        if shot == 'dock' and p['name'].startswith('Agw_'): continue                            # cutaway: without the guide wall in front
         n, col = rename(shot, p['name']), p['col']
         if shot == 'closing' and T34[0] <= tnow(shot, f) and n == ('Acs_q00x' if tnow(shot, f) < T34[1] else 'Acs_link33'): n, col = 'L34', 25     # the closing link, coloured to follow it
         out[n] = (p['part'], col, p['M'].copy())
@@ -83,6 +87,22 @@ def bl(p): return mathutils.Vector((p[0]*ldr.LDU, -p[2]*ldr.LDU, -p[1]*ldr.LDU))
 def cam_at(cam, shot, f):
     s = SHOTS[shot]; g = ease(f/(frames(shot) - 1)); pos, tgt = bl(lerp(s[3], s[4], g)), bl(lerp(s[5], s[6], g))
     cam.location = pos; cam.rotation_euler = (tgt - pos).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = s[7]
+def band_object(n, col, dims):
+    """a rubber band as one mesh with a shape key between its shortest and longest form"""
+    import dock
+    La, Lb = min(d[0] for d in dims), max(d[0] for d in dims) + .1; C = ldr.C_BL.T*ldr.LDU
+    A, B = (dock.band_mesh(L, *dims[0][1:])[0].reshape(-1, 3) @ C for L in (La, Lb))
+    F = [(8*i + k, 8*i + (k + 1) % 8, 8*((i + 1) % 22) + (k + 1) % 8, 8*((i + 1) % 22) + k) for i in range(22) for k in range(8)]
+    me = bpy.data.meshes.new(n); me.from_pydata(A.tolist(), [], F); me.materials.append(lblend.material(col)); me.update()
+    for q in me.polygons: q.use_smooth = True
+    ob = bpy.data.objects.new(n, me); bpy.context.scene.collection.objects.link(ob); ob.shape_key_add(name='short'); k = ob.shape_key_add(name='long')
+    for i, v in enumerate(B): k.data[i].co = v
+    ob['La'], ob['Lb'] = La, Lb
+    return ob
+def bdim(pt): return [float(x) for x in pt[7:].split('-')]
+def band_set(ob, pt, f=None):
+    k = ob.data.shape_keys.key_blocks['long']; k.value = (bdim(pt)[0] - ob['La'])/(ob['Lb'] - ob['La'])
+    if f: k.keyframe_insert('value', frame=f)
 def scene(shot, fl):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; objs = {}
     FR = {}; last = {}
@@ -94,6 +114,7 @@ def scene(shot, fl):
             else: last[n] = M
     for f in fl:
         for n, (pt, col, M) in FR[f].items():
+            if n not in objs and pt.startswith('85543-l'): objs[n] = band_object(n, col, [bdim(FR[g][n][0]) for g in fl if n in FR[g]])
             if n not in objs:
                 me = lblend.mesh(pt, col)
                 if not me.get('sm'):
@@ -114,6 +135,7 @@ def main():
             for n, ob in objs.items():
                 p = FR[f].get(n); ob.hide_render = p is None
                 if p: ob.matrix_world = lblend.M_bl(p[2])
+                if p and p[0].startswith('85543-l'): band_set(ob, p[0])
             cam_at(cam, shot, f); sc.render.filepath = out.replace('.png', f'_{f:03d}.png'); bpy.ops.render.render(write_still=True)
         return
     N = frames(shot); fl = list(range(N)); sc, cam, objs, FR = scene(shot, fl)
@@ -121,6 +143,9 @@ def main():
     for n, ob in objs.items():
         Ms = [lblend.M_bl(FR[f][n][2]) if n in FR[f] else HID for f in fl]
         A = np.array([np.array(m) for m in Ms]); ob.matrix_world = Ms[0]
+        if 'La' in ob:
+            for f in fl:
+                if n in FR[f]: band_set(ob, FR[f][n][0], f + 1)
         if np.abs(A - A[0]).max() < 1e-7: continue
         last = None
         for f, m in enumerate(Ms):

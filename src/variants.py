@@ -1,4 +1,4 @@
-"""The robot family on the common chassis, and a small working scene for the lifter. The placer at work: site_wagon.py.
+"""The robot family on the common chassis, and a small working scene for the lifter. The lifter at work on the factory: site_wagon.py.
 All robots share hub, track units, motor kit and sensor kit; only the tool differs: builder (grip), tug (hook), placer, lifter
 (no counterweight; the lifter's load is limited to 11 g instead).
   build('lifter', t) : lifts a crate off the ground, drives on, sets it on a table             (0 .. DUR['lifter'] s)

@@ -11,7 +11,7 @@ import sys, os, json, numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
 import asm2, cell, stops, tline, shoulder, ldr
 from asm2 import P
-JOINT = dict(pin=(3.0, 8.0), frictionpin=(8.0, 25.0), axle=(2.0, 6.0), slide=(0.3, 1.0), stud=(1.0, 3.0))
+JOINT = dict(pin=(3.0, 8.0), frictionpin=(8.0, 25.0), axle=(2.0, 6.0), slide=(0.3, 1.0), stud=(1.0, 3.0), band=(2.0, 5.0))      # band: rubber band that brings the tool back (dock.band_force, stretched), also an assumption
 STALL, HALF, EFF, G = 0.158, 0.079, 0.85, 9.81
 def lever(rc, left, LK=cell.LK):
     """m of crank lever when the pusher still has `left` LDU to go"""
@@ -19,7 +19,7 @@ def lever(rc, left, LK=cell.LK):
     d = np.abs(np.gradient(z, th)); i = np.argmin(np.abs(z - left)); return d[i]*0.4e-3
 def crank(rc, left, gear, sides): return HALF*gear*(EFF if gear > 1 else 1)*sides/lever(rc, left), STALL*gear*(EFF if gear > 1 else 1)*sides/lever(rc, left)
 # station: (crank radius, joints made in one push, depth of the joint in LDU, working height above ground LDU, what is pushed on: weight N, half base mm)
-ST = {'unit line, beam on 2 pins': (60, dict(pin=2), 20, 250, 0.95, 24), 'unit line, sprockets': (60, dict(axle=1, slide=2), 20, 250, 0.95, 24),
+ST = {'unit line, beam on 2 pins': (60, dict(pin=2, band=1), 20, 250, 0.95, 24), 'unit line, sprockets': (60, dict(axle=1, slide=2, band=1), 20, 250, 0.95, 24),
       'pin press, 3 pins into the brick': (60, dict(pin=3), 20, 114, 0.65, 24), 'tool press, cross axle': (60, dict(axle=1), 20, 682, 1.1, 24),
       'arm press, beam on 2 pins': (60, dict(pin=2), 20, 602, 1.4, 24), 'tool station, axle + 2 pins into the motor': (40, dict(axle=1, pin=2), 20, 522, 3.2, 45),
       'port station, kit with 3 pins on the hub (both sides at once)': (60, dict(pin=3), 20, 372, None, None),
