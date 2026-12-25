@@ -182,6 +182,16 @@ User's rule: every station works without a break, with construction parts coming
   the right height (-162), but the pin's collar (radius 8) needs a gap, its centre of mass is at the collar (support on both sides needed), and the thin beam sweeps the outer 10 LDU. Fits: push the tool
   10 LDU less deep than on the chassis, tile under the inner end, wall of a panel 4865 (4 thick, top on the grid) just outside the collar. Sideways guides at +-6: bars of radius 4 standing 10 beside
   the pin; no good place for them found yet. Grooves between studs centre the pin, but 1.5-2.5 LDU off in height. Axle pins (tools 1, 2) are easier: their axle half is loose in a round hole.
+- **One world** (`factory.py`, 2026-12-25). User's rule: materials come into the world on ONE side only and stay in it. So the gates above are no longer the edge of the world but only the places
+  where the station films used to swap trains; `factory.py` puts robot line, wagon works, brick press and bricklayer into one plan (8.8 x 12.9 m), all goods-in portals on the east edge, a loading
+  yard behind them, products leave to the west and south (building site). `python3 factory_snap.py` (snapshots of all stations, 20 s), `python3 factory.py sum | clear | clash` (tracks, clearance of
+  passing trains, clash check of everything new: 0 on 2026-12-25, one moment only), `factory_view.py top|persp OUT.png`, `factory_label.py TOP OUT` (labels).
+  - double lines with points at both ends; a leaving train takes the branch, a returning one trails through, so points need no motor (assumes LEGO points can be trailed). Trains with tools
+    are up to 25 studs wide, hence two sets of points in a row (tracks 32 studs apart) on lines S, E, G; 16 studs are enough for N and the bench.
+  - points 53404 / 53407 (32 studs, with a return curve parallel 16 studs beside) are NOT in LDraw 2303: orange stand-ins `~PT`.
+  - only sketched: the joint of the tool-parts track (E) and the arm-parts siding (G/H) at x -5700: the siding is 100 LDU out of step with real points, and one set there needs a motor.
+  - standing picture, not a timeline yet: station films still swap trains behind their gates. Next: run the trains along `LINES` through the whole cycle (flow.py with no hidden places except the
+    east edge), number of trains per line, loading cells in the yard, a loco for the new wagons.
 - Not continuous yet: `layer.py`'s own demo (one piece of wall, no loco on the parts train).
 - `sweep_box.py` skipped track pieces; `pads()` had put some plates into neighbouring track. Fixed (`rails.pad_free`); check tracks with frame parts whenever a lane moves.
 
