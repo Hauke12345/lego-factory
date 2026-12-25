@@ -10,15 +10,15 @@ No step asks the robot for more than a few millimetres (sim/drop_sim.py checks i
 The arm could not press: seating the 16 studs of a brick takes 16 .. 48 N, it has less than 1 N (sim/grip.py), the ram about 100 N.
 build(t), t = 0 .. DUR.   usage: python3 site_wagon.py [N [k0 k1]]   clash check over the scene"""
 import numpy as np
-import asm2, arms, rails, lcheck, variants, tunit, kitst, periph
+import gate, asm2, arms, rails, lcheck, variants, tunit, kitst, periph
 from asm2 import T, R, add, P, LBG, DBG, RED, YEL, ORG
 from rails import SEG
 from variants import _e
 X0 = 0.0; XB = X0 - 220.0                           # robot's centre line; middle of the fork = middle of every brick
 ZV = -1300.0; ZWALL = ZV + 50.0; ZW = ZWALL + 170.0 # lane of the new wagon, its wall, lane of the brick train
-LX = -2100.0
-rails.STRAIGHT['W'] = ((LX, ZW), (1.0, 0.0), 11*SEG); rails.LANE_DEF['W'] = (ZW, 1.0)
-rails.STRAIGHT['V'] = ((LX, ZV), (1.0, 0.0), 11*SEG); rails.LANE_DEF['V'] = (260.0, 1.0)
+LX = -3380.0; XG = -1500.0                          # start of both lanes; gate Y: new wagons and bricks come in there, finished wagons leave
+rails.STRAIGHT['W'] = ((LX, ZW), (1.0, 0.0), 15*SEG); rails.LANE_DEF['W'] = (ZW, 1.0)
+rails.STRAIGHT['V'] = ((LX, ZV), (1.0, 0.0), 15*SEG); rails.LANE_DEF['V'] = (260.0, 1.0)
 for _l in 'WV': rails._PATHS.pop(_l, None)
 rails.DRIVE_SIDE['V'] = -1
 def _wall():
@@ -45,7 +45,9 @@ def _keys():
 def _inv(g):
     u = np.linspace(0, 1, 2001); return float(np.interp(g, [_e(x) for x in u], u))
 KEYS, PRESS, FALL = _keys(); T_DN, T_UP = 0.8, 0.7  # PRESS[i]: the ram starts down on brick i; FALL[i]: the fork is out from under it
-T_OUT = PRESS[-1] + T_DN + T_UP; DUR = T_OUT + 2.5
+T_OUT = PRESS[-1] + T_DN + T_UP; T_SWAP = T_OUT + 3.4; DUR = T_OUT + 6.8            # the finished wagon is out of sight at T_SWAP, then the next one comes in
+T_BR = PRESS[-1] - 0.4                              # the empty brick train leaves
+def hidden(x, z, m=0.0): return x < XG - m
 def tool_at(t):
     """(z of the brick's middle on the fork, height of the fork's top, what has been done)"""
     done = []; z, y = KEYS[0][1:3]
@@ -59,7 +61,7 @@ def train_x(t):
     """centre of the first brick wagon; the train moves on by one wagon while the robot is busy at the press"""
     x = XB
     for k in range(1, NW): x += WP*_e((t - (PRESS[2*k - 1] - 0.4))/1.4)
-    return x
+    return x + (XG - 200.0 - x)*_e((t - T_BR)/3.2) + (XB - XG + 200.0)*_e((t - T_BR - 3.6)/2.7)
 # ram: travel r (down +). FOOT: from the head plate's underside to the pads. The tower stands on an extra layer of plates (LIFT_)
 FOOT = 96.0; LIFT_ = 8.0; Y_HP = periph.Y_TRAY - 48.0 - LIFT_; R_UP = -32.0
 def r_press(i): return yb(i) - 4.0 - FOOT - Y_HP
@@ -136,7 +138,7 @@ def buffer():
     for k in range(2): a(f'b{k}', '3003', DBG if k else LBG, T(x, -24*(k + 1), zb))
     for k in range(2): a(f'p{k}', '3022', DBG, T(x, -56 - 8*k, zb))
     a('arm', '2456', RED, T(x, -88, ZWALL + 20) @ R('y', 90))
-def brick_wagon(sx, k, done):
+def brick_wagon(sx, k, done, t=0.0):
     """two supports with a gap for the fork; low fences keep the bricks from sliding off sideways, along the lane they are free"""
     b = f'Wwag{k}'; a = lambda n, p, c, x, y, z, M=np.eye(4): add(f'W{k}_{n}', p, c, T(sx + x, y, ZW + z) @ M, b); a('deck', '3027', LBG, 0, -92, 0)
     for s in (-120, 120):
@@ -145,9 +147,9 @@ def brick_wagon(sx, k, done):
         for z in ROW: a(f't{s}_{z}', '2431', DBG, s, -132, z)
         for z in (-50, -10, 10, 50): a(f'f{s}_{z}', '3710', YEL, s, -132, z); a(f'g{s}_{z}', '2431', YEL, s, -140, z)
     for i in (2*k, 2*k + 1):
-        if i < NB and ('take', i) not in done: add(f'W{k}_b{i}', WALL[i]['part'], WALL[i]['col'], T(sx, Y_NEST - 24, ZW + ROW[i % 2]), f'wbr{i}'); lcheck.RESTING[f'wbr{i}'] = 'lies on the two supports'
+        if i < NB and (('take', i) not in done or t > T_BR + 3.4): add(f'W{k}_b{i}', WALL[i]['part'], WALL[i]['col'], T(sx, Y_NEST - 24, ZW + ROW[i % 2]), f'wbr{i}'); lcheck.RESTING[f'wbr{i}'] = 'lies on the two supports'
 def build(t):
-    P.clear(); rails.TAKEN.clear(); lcheck.RESTING.update({'robot': 'stands on its tracks', 'nwag': 'stands on its rails', 'held': 'lies on the fork'})
+    P.clear(); rails.TAKEN.clear(); rails.JUMP.clear(); lcheck.RESTING.update({'robot': 'stands on its tracks', 'nwag': 'stands on its rails', 'held': 'lies on the fork'})
     z, y, done = tool_at(t); cells = set(); r = ram_r(t)
     rails.TAKEN.update((80.0*k, 40.0*j - 10) for k in range(-40, 40) for j in range(-40, 0) if ZWALL + 20 < 40*j - 10 < ZWALL + 100 and abs(80*k - XB) < 260)      # feet of the lips
     for l in 'WV': rails.track(l); rails.tiles(l, rails.TAKEN); cells |= rails.baseplates(l)
@@ -157,13 +159,13 @@ def build(t):
     for _ in range(3):
         a = arms.angle_for(y + TINE - variants.ground(ph), 'fork'); zr = z + arms.REACH['fork'] - arms.wrist(a)[1]; ph = -zr
     variants.robot('lifter', T(X0, variants.ground(ph), zr), a, ph)
-    press(r); lips(); buffer()
+    press(r); lips(); buffer(); gate.build(['Y'])
     def bld(sx0):
         tunit.supply_base(sx0, 'nw', 'nwag')
         for i, p in enumerate(WALL):
-            if ('put', i) in done:
+            if ('put', i) in done and t < T_SWAP:
                 h = yb(i) - brick_y(i, r, t); P.append(dict(p, M=T(sx0, -h, 0) @ p['M'], body='nwag' if h < 1e-6 else f'loose{i}')); lcheck.RESTING[f'loose{i}'] = 'falls down the slot or rests on the studs until the ram comes'
-    xv = XV - 800.0*_e((t - T_OUT)/2.5); rails.cart('V', xv - LX, bld, 0.0, 'nwag', 'nw')
+    xv = XV - (XV - XG + 200.0)*(_e((t - T_OUT)/3.2) - _e((t - T_SWAP - .1)/3.2)); rails.cart('V', xv - LX, bld, 0.0, 'nwag', 'nw')
     sv = xv - LX - WP; rails.cart('V', sv, lambda sx: add('Vs_deck', '3027', DBG, T(sx, -92, 260), 'Vspc'), 0.0, 'Vspc', 'Vs'); lcheck.RESTING['Vspc'] = 'stands on its rails'      # empty wagon: keeps the loco out of the press
     front = (rails.cart_frame('V', sv) @ np.array([150, -84, 10, 1.0]))[:3]; rear = rails.cart_stud('V', xv - LX); d = (rear - front)[[0, 2]]; d /= np.linalg.norm(d)
     rails.coupler_at(front, d, 'Vcf', 'Vspc'); rails.coupler_at(rear, -d, 'Vcr', 'nwag'); rails.loco_at('V', sv, 'Vloco', 'Vloco', 'Vs', 'Vspc')
@@ -171,7 +173,7 @@ def build(t):
         if ('take', i) in done and ('put', i) not in done: add('held', p['part'], p['col'], T(XB, y - 24, max(z, ZWALL)), 'held')
     s = lambda k: train_x(t) - k*WP - LX
     for k in range(NW):
-        rails.cart('W', s(k), lambda sx, k=k: brick_wagon(sx, k, done), 0.0, f'Wwag{k}', f'Ww{k}')
+        rails.cart('W', s(k), lambda sx, k=k: brick_wagon(sx, k, done, t), 0.0, f'Wwag{k}', f'Ww{k}')
         if k:
             front = (rails.cart_frame('W', s(k)) @ np.array([150, -84, 10, 1.0]))[:3]; rear = rails.cart_stud('W', s(k - 1))
             d = (rear - front)[[0, 2]]; d /= np.linalg.norm(d)

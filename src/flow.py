@@ -1,7 +1,7 @@
 """Continuity check: does every part really travel through the factory, or does it appear, vanish or jump somewhere?
 Two neighbouring time points of a scene are compared. Parts are matched by type and place, not by name (a part changes its name when a tool hands it over).
 Whatever finds no partner within VMAX*dt is reported: 'new' (appears), 'gone' (vanishes). Pairs further apart than normal show up as both.
-usage: python3 flow.py SCENE dt [t0 t1]     SCENE: builder tug placer lifter (whole line, one cycle, run over the seam) | works (wagon works)"""
+usage: python3 flow.py SCENE dt [t0 t1]     SCENE: builder tug placer lifter (whole line, one cycle, run over the seam) | works (wagon works) | press (brick press)"""
 import sys, re, collections, numpy as np
 import gate
 VMAX = 1700.0                                   # LDU/s = 68 cm/s, above the fastest wagon
@@ -40,6 +40,7 @@ def stem(n): return re.sub(r'\d+(\.\d+)?', '#', n)
 def scene(name):
     """-> (build(t), length of one cycle)"""
     if name == 'works': import works; gate.hidden = works.hidden; return (lambda t: works.build(t % works.cycle_time())), works.cycle_time()
+    if name == 'press': import site_wagon as w; gate.hidden = w.hidden; return (lambda t: w.build(t % w.DUR)), w.DUR
     import line3; tot = sum(d for _, d in line3.PHASES)
     return (lambda t: line3.build(line3.cycle((t % tot)/tot, name))), tot
 def audit(name, dt, t0=None, t1=None, verbose=True):

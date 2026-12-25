@@ -193,7 +193,7 @@ def cycle(t, cfg='tug'):
         th = np.pi*(1 - g); st.update(utheta=th, ue=shoulder.e_of(th))
     if name == 'uretract':
         th = -np.pi*g; st.update(utheta=th, ue=shoulder.e_of(th), umod='robot')
-    PX_GATE = PXK + 1420.0                                          # pallet wholly behind the gate
+    PX_GATE = PXK + 1540.0                                          # pallet wholly behind the gate
     if idx > names.index('lower'):                                 # empty pallet: back over the three belts and out through the gate, then in with the next body
         gp = ease((ta - T_PAL[0])/(T_PAL[1] - T_PAL[0])); gn = ease((ta - T_NEW[0])/(T_NEW[1] - T_NEW[0]))
         x = PXE + (PX_GATE - PXE)*gp + (PXK + RUNK - PX_GATE)*gn; st.update(pal_x=x, belt_m=-RUNK - PXK + PXE + (x - PXE), new_in=ta >= T_NEW[0])
