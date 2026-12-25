@@ -190,9 +190,21 @@ User's rule: every station works without a break, with construction parts coming
     are up to 25 studs wide, hence two sets of points in a row (tracks 32 studs apart) on lines S, E, G; 16 studs are enough for N and the bench.
   - points 53404 / 53407 (32 studs, with a return curve parallel 16 studs beside) are NOT in LDraw 2303: orange stand-ins `~PT`.
   - only sketched: the joint of the tool-parts track (E) and the arm-parts siding (G/H) at x -5700: the siding is 100 LDU out of step with real points, and one set there needs a motor.
-  - standing picture, not a timeline yet: station films still swap trains behind their gates. Next: run the trains along `LINES` through the whole cycle (flow.py with no hidden places except the
-    east edge), number of trains per line, loading cells in the yard, a loco for the new wagons.
-- Not continuous yet: `layer.py`'s own demo (one piece of wall, no loco on the parts train).
+- **The world running** (`world.py`, 2026-12-25): `build(t)` gives every part of the whole factory at world time t, any t. One beat = 55 s = one robot and one wagon; stations with a shorter cycle wait.
+  - every station runs unchanged in a process of its own (`Scene`). While its train is away (`serve(... t0, t1 ...)`) the station's own train is taken out and the real one runs along `factory.LINES`: out = the empty
+    train as it left, in = the full one as it will arrive. `Way` = polyline, `trap` = speed profile, `Train.places` keeps the couplings' length in curves. `python3 world.py info` lists trips: 2 trains for S, N, W,
+    3 for the arm parts (G), 1 for pins, wheel tools and links.
+  - `HALLS`: dark boxes, stand-ins for what does not exist yet: loading in the yard (parts come in at the far, east end), links onto the link belts, couplers under the new wagons, covered belt with the robots' bodies.
+  - new wagons: works (now WITHOUT walls, `wheelst.WALLS = False`, 49 s) -> row down the ramp -> coupler hall -> `shunt`: two locos with a spacer wagon take turns: brick press -> site -> hall. The points at the
+    stub's west end (`Vb`) and the one at the tool / arm press need a motor, all others don't. How a loco lets go of a wagon (magnets hold 2 N) is open.
+  - robots walk from the line to the site (`itinerary`, `walk`), over `bridge.py`. Centre of gravity 110 mm up, 14 mm behind the front end of the flat track, 50 mm before the rear end: nose down they tip at 12 %.
+    So the 13 % ramps are climbed nose first and descended tail first, with a half turn on the deck (H 360 LDU, 312 free under it, for wagons with walls up to 264). Too low for the arm-parts train (up to 612).
+    Tunnels are no use: a robot is 560 high, the trains would have to climb 600 LDU at 2.5 %, 9.6 m of ramp. The lowest crossing would be level, between two trains (not built).
+  - checks: `world.py audit dt t0 t1` (flow.py's test on the whole world, only the halls hide anything): 0 appear, 0 vanish over 200 s. `world.py clash t ...` (one process per time point, lcheck keeps memory: 6 GB
+    after four): about 45 time points between 0 and 132 s; left: touches of about 1 mm between wagon ends in the points, whose stand-in branch curves more tightly than R40 (S, G, V trains).
+    Found and fixed on the way: the kit train's motor passed through the pin press's stop (nest raised by three plates, `kitst.DEV`).
+  - film: `world_shots.py` (shots), `world_view.py SHOT DIR f0 f1 step` (Workbench, 3-9 s a frame), `world_post.py OUT DIR shot ...` (captions, sky). `world_view.py top OUT.png t` = plan view.
+  - `layer.py`'s train now has a loco and couplers here; its empty wagons go ahead onto line `se`, long enough for about 200 s.
 - `sweep_box.py` skipped track pieces; `pads()` had put some plates into neighbouring track. Fixed (`rails.pad_free`); check tracks with frame parts whenever a lane moves.
 
 ### Self-replication: where we stand (2026-12-25, `src/closure.py`)

@@ -3,7 +3,7 @@ import sys, glob, subprocess, cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 CAP = {'over': ('One factory, one entrance', 'All parts come in on the yard side. Three robots in three minutes, shown 15 times faster'),
        'yard': ('Loading yard', 'Full trains leave the halls, empty ones come back. How they are loaded in there is still open'),
-       'units': ('Supply train change', 'The empty train leaves over the points, the full one waits its turn on the other track'),
+       'units': ('Supply train change', 'The empty train leaves over the points, the full one comes in on the other track'),
        'arms': ('Arm parts drive through', 'Twelve wagons, two locos: in on one side of the press, out on the other'),
        'out': ('Finished robot', 'Off the line, a quarter turn, and down to the factory floor'),
        'bridge': ('Bridge over the track', 'Up nose first, a half turn on top, down tail first: nose down it would tip over'),
@@ -13,7 +13,7 @@ B = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'; F = '/usr/share/font
 import os
 if not os.path.exists(F): import matplotlib; d_ = matplotlib.get_data_path() + '/fonts/ttf/'; B, F = d_ + 'DejaVuSans-Bold.ttf', d_ + 'DejaVuSans.ttf'
 out, pre = sys.argv[1:3]; w, h, bar = 1280, 720, 92
-ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h}', '-r', '24', '-i', '-', '-c:v', 'libx264', '-crf', '22', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
+ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h}', '-r', '24', '-i', '-', '-c:v', 'libx264', '-crf', '27', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
 sky = np.linspace(0, 1, h)[:, None, None]; sky = np.repeat((np.array([[[150, 178, 208]]])*(1 - sky) + np.array([[[222, 230, 238]]])*sky), w, 1).astype(np.uint8)
 for s in sys.argv[3:]:
     fl = sorted(glob.glob(f'{pre}/{s}/f_*.png')); im = Image.new('RGB', (w, bar), (18, 20, 24)); d = ImageDraw.Draw(im); d.text((32, 12), CAP[s][0], font=ImageFont.truetype(B, 28), fill=(255, 205, 60)); d.text((32, 50), CAP[s][1], font=ImageFont.truetype(F, 22), fill=(240, 240, 240)); b = np.array(im)
