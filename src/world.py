@@ -87,12 +87,12 @@ class Train:
         s.W.sort(key=lambda w: w[0]); s.E = []                                          # couplers: they swivel, so they are set anew in every position
         for i, (u, l) in enumerate(s.W):
             c = [q for q in l if q[1] == '2607']; s.E.append({(1 if q[4][0, 3] > 0 else -1): (q[4][:3, 3].copy(), q[0][:-3], q[3]) for q in c}); s.W[i] = (u, [q for q in l if q[1] not in ('2607', '2959c01')], [q for q in l if q[1] in ('2607', '2959c01')])
-        s.u0 = s.W[0][0]; s.u1 = s.W[-1][0]; s.n = sum(len(w[1]) + len(w[2]) for w in s.W); assert s.W, rx
+        s.u0 = s.W[0][0]; s.u1 = s.W[-1][0]; s.n = sum(len(w[1]) + len(w[2]) for w in s.W); assert s.u0 > 90, (rx, s.u0)          # the whole train stands on its way
     def stud(s, i, e, u, way):
         p, h = way.pose(u, HW(s.W[i][1][0][3])); return (rails.frame(p, h) @ np.r_[s.E[i][e][0], 1])[[0, 2]]
-    def places(s, shift, way):
+    def places(s, shift, way, anchor=0, goal=None):
         """way lengths of all wagons. In a curve the couplings would be too short at the same distance along the track: every wagon stays as far from the one before it as the two magnets hold it"""
-        U = [w[0] + shift for w in s.W]
+        U = [w[0] + shift for w in s.W]; goal = shift if goal is None else goal
         if not hasattr(s, 'D'): s.D = [np.linalg.norm(s.stud(i, 1, 5e3, STR) - s.stud(i + 1, -1, 5e3 + s.W[i + 1][0] - s.W[i][0], STR)) if 1 in s.E[i] and -1 in s.E[i + 1] else None for i in range(len(s.W) - 1)]
         f = float(np.clip((abs(shift) - 60)/700, 0, 1)) if way is s.way else 1.0; f = f*f*(3 - 2*f); add = 0.0                    # at the station: exactly as the station's own scene has it
         for i, D in enumerate(s.D):
@@ -101,9 +101,12 @@ class Train:
                 for _ in range(4): u += D - np.linalg.norm(s.stud(i + 1, -1, u, way) - a)
                 add += (u - u0)*f
             U[i + 1] += add
+        if anchor:                                                                     # the wagon under the bricklayer stays where it is
+            d = U[anchor] - s.W[anchor][0] - goal
+            if abs(d) > .01: return s.places(shift - d, way, anchor, goal)
         return U
-    def put(s, shift, pre, way=None, hide=None, only=None):
-        way = way or s.way; B = []; U = s.places(shift, way)
+    def put(s, shift, pre, way=None, hide=None, only=None, anchor=0):
+        way = way or s.way; B = []; U = s.places(shift, way, anchor)
         for i, (_, l, c) in enumerate(s.W):
             p, h = way.pose(U[i], HW(l[0][3])); ok = not (HIDE and hide and hide(p)) and (only is None or only(i)); B.append(rails.frame(p, h) if ok else None)
             if ok:
@@ -119,8 +122,8 @@ STR = Way([[0.0, 0.0], [9e4, 0.0]])
 HIDE = True                                     # False: also draw what is in the halls (audit)
 # ---------------------------------------------------------------- halls (film only): x0 .. x1, z0 .. z1, height
 XF = 5790.0; XE = F.XEAST - 180.0
-HALLS = [(XF, XE, z - w, z + w, h) for z, w, h in ((11240, 300, 480), (11840, 160, 300), (5960, 170, 480), (5180, 190, 360), (-11240, 300, 480), (-11840, 160, 300), (-5960, 170, 480), (-5180, 190, 360), (13100, 280, 744), (-16530, 160, 300), (-12570, 260, 480), (-17360, 130, 300))]
-HALLS += [(XF, XE, -16370.0, -15950.0, 480), (4560.0, XE, 13740 - 320, 13740 + 320, 744), (2624.0, XE, -210, 210, 480), (XF - 20, XE, F.ZW - 440, F.ZW - 190, 300)]           # arm parts; covered belt with the robots' bodies; bench parts
+HALLS = [(XF, XE, z - w, z + w, h) for z, w, h in ((11240, 280, 480), (11840, 160, 300), (5960, 170, 480), (5180, 190, 360), (-11240, 280, 480), (-11840, 160, 300), (-5960, 170, 480), (-5180, 190, 360), (13100, 280, 744), (-12570, 260, 480), (-17360, 130, 300))]
+HALLS += [(XF, XE, -16640.0, -15940.0, 480), (4560.0, XE, 13740 - 320, 13740 + 320, 744), (2624.0, XE, -210, 210, 480), (XF - 20, XE, F.ZW - 440, F.ZW - 190, 300)]           # arm parts; covered belt with the robots' bodies; bench parts
 HALLS += [(-2030.0, -1700.0, 7760.0, 9300.0, 300), (-2030.0, -1700.0, -9300.0, -7760.0, 300)]                                          # links are put on the belts
 HALLS += [(-3560.0, -2220.0, F.ZW - 130, F.ZW + 440, 480)]                                                                              # new wagons get their couplers
 def inside(x, z, m=0.0): return any(a + m <= x <= b - m + 400*(b == XE) and c <= z <= d for a, b, c, d, _ in HALLS)
@@ -154,7 +157,7 @@ def setup():
     wo = Way(U[(U[:, 0] > -6499) | (U[:, 1] > -3000)], pts('Go'), branch('Gb2', True), branch('Gb', True), pts('Gy')); wi = Way(Ui, pts('Gi'), pts('Gbe', True), pts('Gbm', True), pts('Gy'))
     serve('G', 'line', I, r'^[GH](\d|loco)', r'^[GH](\d|loco)', 29.72, 45.6, wo, wi, 1200.0, 300.0, 7330.0)
     for s, S in ((1, 'A'), (-1, 'B')):                                              # tools of the wheel station
-        w = Way([[2900.0, F.ZW - 220*s], [F.X0 - 2080, F.ZW - 220*s]], pts('T' + S)); serve('T' + S, 'works', GW, rf'^{S}(\d|t\d|wag|plg|loco)', rf'^{S}(\d|t\d|wag|plg|loco)', 11.7, 55.3, w, w, 1300.0, 700.0, 6900.0)
+        w = Way([[3700.0, F.ZW - 220*s], [F.X0 - 2080, F.ZW - 220*s]], pts('T' + S)); serve('T' + S, 'works', GW, rf'^{S}(\d|t\d|wag|plg|loco)', rf'^{S}(\d|t\d|wag|plg|loco)', 11.7, 55.3, w, w, 1300.0, 700.0, 6900.0)
     lane = [[F.XP - 1500, F.ZW - 220], [F.XP + 3380, F.ZW - 220]]
     wo = Way(lane, branch('Wa'), pts('Wo'), branch('Wb', True), pts('Wy')); wi = Way(lane, pts('Wam'), pts('Wi'), pts('Wbm', True), pts('Wy'))
     serve('W', 'press', GP, r'^(Wwag|Wloco|wbr)', r'^(Wwag|Wloco|wbr)', 39.25, 55.3, wo, wi, 1400.0, 700.0, 7500.0)
@@ -190,25 +193,24 @@ def shunt(t):
 K0 = 2                                          # wagons already on the site at t = 0 (less the one under way)
 # ---------------------------------------------------------------- chain links: a shuttle for each belt
 def links_setup():
-    for s, S in ((1, 'A'), (-1, 'B')): V['L' + S] = Way(pts('L' + S))
-def link_train(S, t):
-    w = V['L' + S]; t = (t + 20.0) % BEAT; s0 = 330.0; s1 = w.L - (w.X[-1][0] - 6800.0); D, x = trap(s1 - s0, 1300.0, 600.0); full = t < D + 4.0
-    s = s1 - x(t) if t < D + 8 else s0 + x(t - D - 8)                                                       # front wagon
-    for k in range(3):
-        p, h = w.pose(s + 370.0*k, rails.LOCO_HALF if k == 2 else rails.WAX)
-        if HIDE and covered(p): continue
-        B = rails.frame(p, h); b = f'L{S}{k}'; n0 = len(P)
-        if k == 2:
-            rails.loco(T(0, 0, 0), b, b, 1); xs = [p_['M'][0, 3] for p_ in P[n0:] if p_['part'].startswith(('55423', 'u9241'))]; c = .5*(min(xs) + max(xs)) if xs else 0.0
-            for q in P[n0:]: q['M'] = B @ T(-c, 0, 0) @ q['M']
-        else:
-            rails.wagon_wheels(0.0, 0.0, b, b); a = lambda n, pt, c, M: asm2.add(f'{b}_{n}', pt, c, M, b); a('deck', '3027', asm2.DBG, T(0, -92, 0))
+    """two hopper wagons with 12 links each, pushed by a loco"""
+    n0 = len(P); rails.STRAIGHT['LT'] = ((0.0, 0.0), (1.0, 0.0), 20000.0); rails.LANE_DEF['LT'] = (0.0, 1.0); rails.DRIVE_SIDE['LT'] = 1; s0 = 9000.0
+    for k in range(2):
+        def bld(sx, k=k):
+            a = lambda n, pt, c, M, b=f'L{k}': asm2.add(f'L{k}_{n}', pt, c, T(sx, 0, 0) @ M, b); a('deck', '3027', asm2.DBG, T(0, -92, 0))
             for z in (-50, 50): a(f'side{z}', '2465', asm2.YEL, T(0, -116, z))
             for x_ in (-150, 150): a(f'end{x_}', '3010', asm2.YEL, T(x_, -116, 0) @ R('y', 90))
-            if full:
-                for i in range(12): asm2.add(f'{b}_lk{i}', '3873', 72, T(-110 + 20*i, -104, 0), f'{b}lk{i}'); lcheck.RESTING[f'{b}lk{i}'] = 'lies in the wagon'
-            for q in P[n0:]: q['M'] = B @ q['M']
-        lcheck.RESTING[b] = 'rolls on the rails'
+            for i in range(12): a(f'lk{i}', '3873', 72, T(-110 + 20*i, -104, 0), f'lk{k}_{i}')
+        rails.cart('LT', s0 - 368*k, bld, 0.0, f'L{k}', f'L{k}')
+    front, rear = (rails.cart_frame('LT', s0 - 368) @ np.array([150, -84, 10, 1.0]))[:3], rails.cart_stud('LT', s0); rails.coupler_at(front, (1.0, 0.0), 'Lcf', 'L1'); rails.coupler_at(rear, (-1.0, 0.0), 'Lcr', 'L0')
+    rails.loco_at('LT', s0 - 368, 'Lloco', 'Lloco', 'L1', 'L1'); L = [dict(p) for p in P[n0:]]; del P[n0:]; way = Way([[18000.0, 0.0], [0.0, 0.0]])
+    d = lambda full: ([(p['name'], p['part'], p['col'], p['body']) for p in L if full or not p['body'].startswith('lk')], np.array([p['M'] for p in L if full or not p['body'].startswith('lk')]), {})
+    V['Lfull'], V['Lempty'] = (Train(d(f), r'^(L|lk)', np.eye(4), way) for f in (True, False))
+    for S in 'AB': V['L' + S] = Way(pts('L' + S))
+def link_train(S, t):
+    w = V['L' + S]; t = (t + 20.0) % BEAT; s0 = 330.0; s1 = w.L - (w.X[-1][0] - 6800.0); D, x = trap(s1 - s0, 1300.0, 600.0); full = t < D + 4.0; s = s1 - x(t) if t < D + 8 else s0 + x(t - D - 8)      # front wagon
+    q = V['Lfull' if full else 'Lempty']; n0 = len(P); q.put(s - q.u0, f'L{S}_', w, hide=covered)
+    for p in P[n0:]: lcheck.RESTING[p['body']] = 'lies in the wagon' if 'lk' in p['body'] else 'rolls on the rails'
 # ---------------------------------------------------------------- robots
 import bridge
 def robots_setup(): V['rob'] = None
@@ -246,7 +248,7 @@ LAY0 = 2.0
 def layer_setup():
     V['lay'] = Way(pts('se', True), pts('si')) if False else Way(pts('se', True), [[F.SX - 960, F.SZ + 240]], pts('si')); V['lay0'] = Way([[V['lay'].X[0][0], F.SZ + 240]]) if False else None
 def layer_parts(d):
-    hdr, M, rest = d; way = V['lay']; u0 = way.find([F.SX + 960, F.SZ + 240]); far = [[F.SX + 960 + u0, F.SZ + 240], [F.SX + 960 + u0 - way.L - 4000, F.SZ + 240]]; tr = Train(d, r'^(pw|load|sloco)', F.G_SITE, Way(far)); tr.put(0.0, 's_', way)
+    hdr, M, rest = d; way = V['lay']; u0 = way.find([F.SX + 960, F.SZ + 240]); far = [[F.SX + 960 + u0, F.SZ + 240], [F.SX + 960 + u0 - way.L - 4000, F.SZ + 240]]; tr = Train(d, r'^(pw|load|sloco)', F.G_SITE, Way(far)); xg = float(np.mean([F.G_SITE[0, 3] + m[0, 3] for (n, pt, c, b), m in zip(hdr, M) if b == 'carL' and pt == '26910'])); tr.put(0.0, 's_', way, anchor=int(np.argmin([abs(u - way.find([xg, F.SZ + 240])) for u, _, _ in tr.W])))
     lcheck.RESTING.update({'s_' + b: r for b, r in rest.items()})
     for (n, pt, c, b), m in zip(hdr, M):
         if pt != '3811' and not re.match(r'^(pw|load|sloco)', b): asm2.add('s_' + n, pt, c, F.G_SITE @ m, 's_' + b)
@@ -262,8 +264,9 @@ def halls_front():
     for i, (a, b, c, d, h) in enumerate(HALLS):
         if b != XE: continue
         for e, x in (('f', a - 24.0), ('e', F.XEAST - 160.0)):
+            c_, d_ = (c, d) if e == 'f' or d - c > 680 else (c + 60, d - 60)
             if e == 'f' and a < 3000: x = 2600.0
-            z0, z1 = 20*np.floor(c/20) + 0.0, 20*np.ceil(d/20); nm = f'I{i}{e}'; x = 20*round(x/20); gate.GATES[nm] = ('x', x, z0, z1, 24*np.ceil(h/24)); gate.gate(nm)
+            z0, z1 = 20*np.floor(c_/20) + 0.0, 20*np.ceil(d_/20); nm = f'I{i}{e}'; x = 20*round(x/20); gate.GATES[nm] = ('x', x, z0, z1, 24*np.ceil(h/24)); gate.gate(nm)
 def drop(scene, body, ph):
     for q in SV:
         if q['scene'] == scene and q['rx'].match(body) and (q['t0'] <= ph < q['t1'] or q['t0'] <= ph + BEAT < q['t1']): return True

@@ -29,7 +29,8 @@ STAGES = {'motor': ['device', 'plate2', 'plate', 'brick'], 'sensor': ['device', 
 H = {'device': 72.0, 'riser': 24.0, 'plate2': 8.0, 'plate': 8.0, 'brick': 24.0}
 YB = {'brick': Y0 + 14, 'plate': Y0 - 10, 'plate2': Y0 - 18, 'riser': Y0 - 26}          # undersides in the finished kit
 Y_NEST = -100.0                                    # parts lie on the deck's tiles (the device one plate higher: its plug hangs low)
-def ynest(stage): return Y_NEST - (8 if stage == 'device' else 0)
+DEV = 3                                            # the device's nest stands this many plates higher still: on its way in the motor passes over the pin press's stop (stops.pin_stop)
+def ynest(stage): return Y_NEST - (8 + 8*DEV if stage == 'device' else 0)
 UP = 32.0                                          # ram lift that clears the cable fold when the kit leaves sideways
 def ybot(kind, stage): return YB[stage] if stage != 'device' else (Y0 - 26 if kind == 'motor' else Y0 - 50)
 
@@ -173,9 +174,11 @@ def wagon(side, kind, i, sx, full, pinned=True, gap=99.0):
         while n < len(run):
             m = next(q for q in (8, 6, 4, 3, 2, 1) if len(run) - n >= q); seg = run[n:n + m]; n += m
             a(f't{k}', {8: '4162', 6: '6636', 4: '2431', 3: '63864', 2: '3069b', 1: '3070b'}[m], DBG, T(np.mean([c[1] for c in seg]), -100, seg[0][0])); k += 1
-    for x, z in sorted(floor): a(f'u{x}_{z}', '3024', RED, T(x, -100, z)); a(f'v{x}_{z}', '3070b', DBG, T(x, -108, z))
+    for x, z in sorted(floor):
+        for q in range(1 + DEV): a(f'u{x}_{z}' + (f'_{q}' if q else ''), '3024', RED, T(x, -100 - 8*q, z))
+        a(f'v{x}_{z}', '3070b', DBG, T(x, -108 - 8*DEV, z))
     for x, z in sorted(fences - floor):
-        h = 2 if i == 0 else 1
+        h = 2 + DEV if i == 0 else 1
         for q in range(h): a(f'f{x}_{z}_{q}', '3024', YEL, T(x, -100 - 8*q, z))
         a(f'ft{x}_{z}', '3070b', YEL, T(x, -100 - 8*h, z))
     for p in P[n0:]: p['M'] = T(sxe - sx, 0, 0) @ p['M']
@@ -222,7 +225,7 @@ def schedule(kind):
     xt = far; go(stop_x(kind, 'device'), T_COME)                        # not earlier: the empty kit wagon has to come past
     for i, s in enumerate(S):
         ram(r_on(kind, s)); ev.append((t, t, 'take', s, None)); nx = S[i + 1] if i + 1 < len(S) else None
-        ram(r_on(kind, nx) - (64.0 if s == 'device' else 40.0) if nx else 0.0, T_LIFT*(1 if nx else 1.6))       # the plug hangs low: over the tray's post
+        ram(r_on(kind, nx) - (64.0 + 8*DEV if s == 'device' else 40.0) if nx else 0.0, T_LIFT*(1 if nx else 1.6))       # the plug hangs low: over the tray's post
         if nx: go(stop_x(kind, nx))
     go(far + OUT, 3.4); ev.append((t, t, 'reload', None, None)); t = max(t + .2, T_BACKN[0]); go(far, T_BACKN[1] - t)       # out through the gate, back with new parts
     return ev

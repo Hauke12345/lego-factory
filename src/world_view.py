@@ -55,7 +55,7 @@ class Stage:
                 if not q[1]: q[0].hide_render = True; q[1] = True
     def look(s, pos, tgt, lens): s.cam.data.type = 'PERSP'; a, b = b3(*pos), b3(*tgt); s.cam.location = a; s.cam.rotation_euler = (b - a).to_track_quat('-Z', 'Y').to_euler(); s.cam.data.lens = lens
     def render(s, out, res=RES, aa='FXAA'):
-        lblend.workbench(s.sc, res); d = s.sc.display; d.shading.show_shadows = False; d.render_aa = aa; d.shading.background_type = 'VIEWPORT'; d.shading.background_color = (.70, .77, .85); s.sc.render.filepath = out; bpy.ops.render.render(write_still=True)
+        lblend.workbench(s.sc, res); s.sc.render.film_transparent = True; s.sc.render.image_settings.color_mode = 'RGBA'; d = s.sc.display; d.shading.show_shadows = False; d.render_aa = aa; d.shading.background_type = 'VIEWPORT'; d.shading.background_color = (.70, .77, .85); s.sc.render.filepath = out; bpy.ops.render.render(write_still=True)
 def main():
     import world as W
     W.scenes(); W.setup()
