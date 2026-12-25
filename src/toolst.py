@@ -87,16 +87,19 @@ def s_E(x): return x - XE0
 RC, ZMP = 60, -ZT + 190.0
 def e_of(theta): return float(np.clip(asm2.face_z(theta, ZMP, RC) + ZT, 0, TRE))
 def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
-T_IN, T_IDX, T_PUSH, T_RET = 2.4, 0.9, 1.0, 0.8     # first push starts, train index, push, pull back
+T_IN, T_IDX, T_PUSH, T_RET = 2.6, 1.1, 1.0, 0.8     # first push starts, train index, push, pull back
 T_STEP = T_IDX + T_PUSH + T_RET
 FAR, OUT = 700.0, 1600.0                             # it waits this far back; out of sight behind the gate
 T_END = T_IN + 4*T_STEP - T_IDX
-def state(ta, tot=50.0):
+def state(ta, tot=55.0):
     """ta: seconds in the line cycle (the tool wagon reaches the press at 2.2)"""
     st = dict(train=XP - FAR, theta=np.pi, e=[TRE]*4, done=set(), full=set(STEPS), ux=XP)
+    lead = lambda: XP - FAR*(1 - _ez((ta - 0.3)/(T_IN - 0.3)))                 # the first wagon comes forward
+    if ta < T_IN - T_IDX: st['train'] = lead()
     if T_IN - T_IDX <= ta < T_END:
         k = min(3, int((ta - (T_IN - T_IDX))//T_STEP)); f = ta - (T_IN - T_IDX) - k*T_STEP; g = _ez(f/T_IDX)
         st['train'] = XP + (k - 1 if k else -FAR/WP)*WP*(1 - g) + k*WP*g
+        if k == 0 and ta < T_IN: st['train'] = lead()
         st['done'] = set(STEPS[:k]); st['ux'] = XP + (80.0 if k > 2 else 80.0*g if k == 2 else 0.0)
         if f >= T_IDX:
             p = f - T_IDX; th = np.pi*(1 - _ez(p/T_PUSH)) if p < T_PUSH else -np.pi*_ez((p - T_PUSH)/T_RET)

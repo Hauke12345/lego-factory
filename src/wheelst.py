@@ -141,9 +141,15 @@ def on_ramp(c, x0=None):
     a, b = rail_y(c - rails.WAX, x0), rail_y(c + rails.WAX, x0); th = np.degrees(np.arctan2(b - a, 2*rails.WAX))
     return T(c, -UP + (a + b)/2 - 32, 0) @ R('z', th) @ T(0, 32, 0)
 REACH = 520.0                                   # loco centre -> tip of its nose
-def push_loco(x):
-    """x: tip of the nose"""
-    c = x - REACH; W = T(c, 0, 0) @ RY @ T(rails.LOCO_MID, 0, 0); rails.loco(W, 'pl_loco', 'ploco', 1)
+def push_loco(x, geared=False):
+    """x: tip of the nose. geared: the bricklayer's side car instead of the loco, its pinion on a rack beside the track (works.py: seven chassis are too much for tyres)"""
+    c = x - REACH
+    if geared:
+        import layer
+        n0 = len(P); layer.bogie(0.0, 'R', (c - 4.0)*360/64 + layer.PHX)               # (teeth of works.py's rack)
+        for p in P[n0:]: p['M'] = T(c, 0, -layer.ZT) @ p['M']; p['name'] = 'ploco_' + p['name']; p['body'] = 'ploco'
+        lcheck.RESTING['ploco'] = 'rolls on the rails'
+    else: W = T(c, 0, 0) @ RY @ T(rails.LOCO_MID, 0, 0); rails.loco(W, 'pl_loco', 'ploco', 1)
     a = lambda n, p, c_, dx, y: add(f'nose_{n}', p, c_, T(c + dx, y, 0), 'ploco'); y0 = rails.LOCO_YB - 96
     for i, dx in enumerate((120, 280, 440)): a(f'a{i}', '3007', DBG, dx, y0 - 24)
     for i, (p, dx) in enumerate((('3007', 240), ('3007', 400), ('3021', 500))):

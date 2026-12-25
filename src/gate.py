@@ -11,12 +11,13 @@ GATES = {'P': ('x', 2600.0, -210.0, 210.0, 480), 'R': ('z', -1010.0, XR - 300, X
          'SA': ('z', 7690.0, -2120.0, -1140.0, 408), 'SB': ('z', -7710.0, -2120.0, -1140.0, 408),
          'NA': ('z', 4210.0, 2660.0, 3300.0, 408),    'NB': ('z', -4230.0, 2660.0, 3300.0, 408),
          'G':  ('z', -4390.0, -6860.0, -6140.0, 744),
+         'H':  ('z', -4390.0, -3980.0, -3260.0, 744),
          'E':  ('x', -6200.0, -330.0, 290.0, 744)}
 def hidden(x, z, m=0.0):
     """is a wagon with its middle here wholly behind a gate? m: half its length"""
-    return abs(z) > 7710 + m or (abs(z) > 4230 + m and x > 2500) or (x < -6200 - m and abs(z) < 700) or (x < -6000 and z < -4390 - m) or (x > 2600 + m and abs(z) < 260) or (z < -1000 - m and -3400 < x < -2300)
+    return abs(z) > 7710 + m or (abs(z) > 4230 + m and x > 2500) or (x < -6200 - m and abs(z) < 700) or (x < -3100 and z < -4390 - m) or (x > 2600 + m and abs(z) < 260) or (z < -1000 - m and -3400 < x < -2300)
 BR = {8: '3007', 6: '2456', 4: '3001', 3: '3002', 2: '3003'}
-OUTWARD = {'SA': 1, 'SB': -1, 'NA': 1, 'NB': -1, 'G': -1, 'E': -1, 'P': 1, 'R': -1, 'W': 1, 'V': -1, 'Y': -1}
+OUTWARD = {'SA': 1, 'SB': -1, 'NA': 1, 'NB': -1, 'G': -1, 'H': -1, 'E': -1, 'P': 1, 'R': -1, 'W': 1, 'V': -1, 'Y': -1}
 def hall(name, depth=5200.0):
     """box of the parts store behind a gate (film only, a stand-in for the building): (lo, hi) in LDU"""
     ax, pl, a, b, H = GATES[name]; s = OUTWARD[name]; u = sorted((pl + 24*s, pl + depth*s)); lo, hi = np.array([a, -H, u[0]]), np.array([b, 0.0, u[1]])

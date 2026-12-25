@@ -324,3 +324,14 @@ def loco_at(lane, s_cart, tag, body, tagc, bodyc):
     sl, W = train_couplers(lane, s_cart, tagc, bodyc, tag, body)               # drive end leads away from the cart
     loco(W, tag, body, DRIVE_SIDE.get(lane), IDX.get(lane))
     add(f'{tag}_cpl_p', '3022', DBG, W @ T(-LOCO_MID, 0, 0) @ T(-140, LOCO_YB + 8, 0), body)
+def loco_front(lane, s_cart, tag, body, tagc, bodyc):
+    """a second loco at the head of a heavy train, its drive end away from the cart"""
+    zc, hx = _lane(lane); D = 2*ARM + 16; stud = lambda W: (W @ T(-LOCO_MID, 0, 0) @ np.array([-150, LOCO_YB + 16, 10*hx, 1.0]))[:3]
+    def fr(sl): c, h = path(lane).pose(sl, LOCO_HALF); return frame(c, h)
+    cs = (cart_frame(lane, s_cart) @ np.array([150, -84, 10*hx, 1.0]))[:3]; lo, hi = s_cart + LOCO_GAP - 30, s_cart + LOCO_GAP + 80
+    for _ in range(50):
+        mid = 0.5*(lo + hi)
+        if np.linalg.norm((stud(fr(mid)) - cs)[[0, 2]]) < D: lo = mid
+        else: hi = mid
+    W = fr(0.5*(lo + hi)); ls = stud(W); d = (ls - cs)[[0, 2]]; d /= np.linalg.norm(d); coupler_at(cs, d, tagc + '_fr', bodyc); coupler_at(ls, -d, tag, body)
+    loco(W, tag, body, -(DRIVE_SIDE.get(lane) or 1)); add(f'{tag}_cpl_p', '3022', DBG, W @ T(-LOCO_MID, 0, 0) @ T(-140, LOCO_YB + 8, 0), body)

@@ -39,7 +39,7 @@ def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
 T_PUSH, T_RET, T_OFF, T_ON = (26.2, 27.5), (27.5, 28.4), (28.7, 31.2), (23.6, 26.0)        # in and out only while the parts train rests: its loco gear would meet the pins
 T_OUT, T_IN, OUT = (14.4, 17.4), (17.7, 20.6), 1260.0       # for new pins it goes out through the gate behind the parts train, and comes in before it
 AWAY = -640.0                                   # towards the press, away from the parts train's loco
-def state(w, tot=50.0):
+def state(w, tot=55.0):
     w = w % tot; r = lambda ab: _ez((w - ab[0])/(ab[1] - ab[0]))
     th = np.pi - (np.pi - TH_END)*r(T_PUSH) if w < T_PUSH[1] else TH_END + (np.pi - TH_END)*r(T_RET)
     return dict(theta=th, e=e_of(th), pinned=w >= T_PUSH[1], off=AWAY*(1 - r(T_ON) + r(T_OFF)) + (OUT - AWAY)*(r(T_OUT) - r(T_IN)), full=0.5*(T_OUT[1] + T_IN[0]) < w < T_PUSH[1])

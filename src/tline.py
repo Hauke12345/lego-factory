@@ -261,9 +261,9 @@ T_HAND = 26.5                                     # handover push starts (absolu
 def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
 
 # refill stop (u: seconds from the build wagon leaving S4): S4 at the chain station takes the drive set, then S5 brings sprockets
-REF = dict(back=(0.0, 3.5), up1=(3.5, 5.5), push=(5.5, 7.0), ret=(7.0, 8.0), down1=(8.0, 10.0), fwd=(10.0, 11.5),
-           up2=(11.5, 13.5), s5push=(13.5, 15.0), s5ret=(15.0, 16.0), down2=(16.0, 18.0),
-           out=(17.0, 22.0), home=(22.3, 28.0), chain=18.5)
+REF = dict(back=(0.0, 3.5), up1=(3.5, 5.5), push=(5.5, 7.0), ret=(7.0, 8.0), down1=(8.0, 10.0), fwd=(10.0, 12.0),
+           up2=(12.0, 14.0), s5push=(14.0, 15.5), s5ret=(15.5, 16.5), down2=(16.5, 18.5),
+           out=(17.5, 24.6), home=(24.9, 33.0), chain=19.0)          # slow: the train weighs 1.9 kg (sim/trains.py)
 DZ_OUT = 5360.0                                   # the whole train behind the gate
 def train_dz(u):
     def seg(k): a, b = REF[k]; return _ez((u - a)/(b - a))

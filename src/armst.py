@@ -117,39 +117,45 @@ def carrier(sx, e, body='usled', pb='uplung'):
 # ---------------------------------------------------------------- the station in the line
 from rails import SEG
 XS = -5700.0                                        # siding G: in from -z, along the press, out to -z again
-NG = 28                                             # straights of the way in; the train of 12 wagons fits behind the gate at z -4400
+NG, NG2 = 28, 31                                    # straights of the way in and of the way out: a whole train fits behind the gates at z -4400
 def _path():
     for t1 in (1, -1):
         q = rails.Path((XS - rails.RC, ZE - rails.RC - NG*SEG), (0.0, 1.0)); q.S(NG*SEG).A(np.pi/2, t1)
         if abs(q.p[0] - XS) < 1 and abs(q.p[1] - ZE) < 1: break
-    q.S(4*SEG).A(np.pi/2, t1).S(8*SEG); assert q.h[1] < -0.99, q.h
+    q.S(4*SEG).A(np.pi/2, t1).S(NG2*SEG); assert q.h[1] < -0.99, q.h
     return q
 rails._PATHS['G'] = _path()
 rails.LANE_DEF['G'] = (ZE, 1.0); rails.DRIVE_SIDE['G'] = -1
 S0G = NG*SEG + rails.RC*np.pi/2
 def s_G(x): return S0G + (x - XS)
-T_IN, T_IDX, T_PUSH, T_RET, FAR, OUT = 2.4, 0.85, 0.85, 0.65, 800.0, 5940.0
+# the train weighs 3 kg: two locos, one at each end, and no step faster than 1.9 s a wagon (sim/trains.py). It drives through: in on one leg of the U, out on the other, the next one follows.
+# The press starts on the next robot's arm 9 s before that robot's cycle begins, as soon as the tool wagon is back.
+T_IDX, T_PUSH, T_RET, T_DONE = 1.9, 0.85, 0.65, 29.75
 T_STEP = T_IDX + T_PUSH + T_RET
-def t_end(kind): return T_IN + len(steps(kind))*T_STEP - T_IDX
+X_IN, X_OUT = XP - 6310.0, XP + 11*WP + 6450.0      # first wagon's place along the press straight's axis when the train is out of sight on the way in / out
+T_LEAVE, T_ENTER = 8.0, 10.5
+def t_end(kind): return T_DONE
+def t_first(kind): return T_DONE - len(steps(kind))*T_STEP + T_IDX                  # first push (negative: in the cycle before)
 def e_of(theta): return float(np.clip(asm2.face_z(theta, ZMP, RC) + ZT, 0, TRE))
-def state(ta, kind, tot=50.0):
-    """ta: seconds in the line cycle. train: position of the first supply wagon's centre along the press straight (x), ux: centre of the tool wagon"""
-    S = steps(kind); n = len(S); ox = lambda k: XP - S[k][1] - OFFS; TE = t_end(kind); al = [s[0] for s in S]
-    st = dict(train=XP - FAR, theta=np.pi, e=[TRE]*n, done=set(), full=set(al), ux=ox(0), kind=kind)
-    lead = lambda: XP - FAR*(1 - _ez((ta - 0.4)/(T_IN - 0.4)))                 # the first wagon comes forward
-    if ta < T_IN - T_IDX: st['train'] = lead()
-    if T_IN - T_IDX <= ta < TE:
-        k = min(n - 1, int((ta - (T_IN - T_IDX))//T_STEP)); q = ta - (T_IN - T_IDX) - k*T_STEP; g = _ez(q/T_IDX)
-        st['train'] = XP + (k - 1 if k else -FAR/WP)*WP*(1 - g) + k*WP*g
-        if k == 0 and ta < T_IN: st['train'] = lead()
-        st['done'] = set(al[:k]); st['ux'] = ox(max(k - 1, 0))*(1 - g) + ox(k)*g
-        if q >= T_IDX:
-            p = q - T_IDX; th = np.pi*(1 - _ez(p/T_PUSH)) if p < T_PUSH else -np.pi*_ez((p - T_PUSH)/T_RET)
-            st['theta'] = th; st['e'][k] = e_of(th)
-            if p >= T_PUSH: st['done'] = set(al[:k + 1])
-    elif ta >= TE:
-        st['done'] = set(al); st['ux'] = ox(n - 1); t1 = tot - 6.6; st['train'] = XP + (n - 1)*WP - ((n - 1)*WP + OUT)*_ez((ta - TE - 0.6)/(t1 - .3 - TE - 0.6)) + (OUT - FAR)*_ez((ta - t1)/6.5)
-    st['full'] = set(al) - st['done'] if ta < tot - 6.7 else set(al)
+def state(ta, kind, tot=55.0):
+    """ta: seconds in the line cycle. train: position of the first supply wagon's centre along the press straight (x), old: the used train on its way out, ux: centre of the tool wagon"""
+    S = steps(kind); n = len(S); ox = lambda k: XP - S[k][1] - OFFS; al = [s[0] for s in S]; t0 = t_first(kind); TE = T_DONE; xe = XP + (n - 1)*WP
+    if ta > 40.95: ta -= tot                                                       # already the next robot's arm
+    st = dict(train=XP, old=None, theta=np.pi, e=[TRE]*n, done=set(), full=set(al), ux=ox(0), kind=kind)
+    if t0 <= ta < TE:
+        k = min(n - 1, int((ta - t0)//T_STEP)); q = ta - t0 - k*T_STEP; th = np.pi
+        if q < T_PUSH: th = np.pi*(1 - _ez(q/T_PUSH))
+        elif q < T_PUSH + T_RET: th = -np.pi*_ez((q - T_PUSH)/T_RET)
+        g = _ez((q - T_PUSH - T_RET)/T_IDX) if k < n - 1 else 0.0; st['train'] = XP + (k + g)*WP
+        st['ux'] = ox(k) + ((ox(k + 1) - ox(k))*g if k < n - 1 else 0.0); st['theta'] = th
+        if q < T_PUSH + T_RET: st['e'][k] = e_of(th)
+        st['done'] = set(al[:k + (q >= T_PUSH)]); st['full'] = set(al) - st['done']
+    elif ta >= TE:                                                                          # the used train drives on and out, the next one comes in behind it
+        g = _ez((ta - TE - 0.3)/T_LEAVE); st.update(done=set(al), ux=ox(n - 1)); te = tot + t0 - 0.3 - T_ENTER
+        if g < 1: st['old'] = xe + (X_OUT - xe)*g
+        if ta >= te: st['train'] = X_IN + (XP - X_IN)*_ez((ta - te)/T_ENTER)
+        else: st['train'] = None
+    if ta < t0: st['train'] = X_IN + (XP - X_IN)*_ez((ta - (t0 - 0.3 - T_ENTER))/T_ENTER)
     return st
 def layout(taken):
     import stops; stops.reserve(taken, *stops.ROBOT_FOOT)
@@ -157,16 +163,19 @@ def layout(taken):
 def station(st):
     import stops; stops.press_stop(False)
     kind = st['kind']; n0 = len(P); shoulder.pusher(st['theta'], XP, ZM=ZMP, side='B', tag='E', rc=RC, risers=3); S = steps(kind)
-    for k, s in enumerate(S):
-        def bld(sx0, s=s, k=k):
-            def ad(n, p, c, M, g): add(f'G{k}_{n}', p, c, T(sx0 - s[1], 0, 0) @ M, f'G{k}{g}' + (n if g == 'part' else ''))
-            supply(s, st['e'][k], kind, s[0] in st['full'], ad)
-        sk = s_G(st['train'] - k*WP); rails.cart('G', sk, bld, 0.0, f'G{k}wag', f'Gw{k}')
-        lcheck.RESTING.update({f'G{k}wag': 'rolls on the rails', f'G{k}plg': 'slides in the walls'})
-        if k:
-            front = (rails.cart_frame('G', sk) @ np.array([150, -84, 10, 1.0]))[:3]; rear = rails.cart_stud('G', s_G(st['train'] - (k - 1)*WP))
-            d = (rear - front)[[0, 2]]; d /= np.linalg.norm(d)
-            rails.coupler_at(front, d, f'Gc{k}f', f'G{k}wag'); rails.coupler_at(rear, -d, f'Gc{k}r', f'G{k - 1}wag')
-    rails.loco_at('G', s_G(st['train'] - (len(S) - 1)*WP), 'Gloco', 'Gloco', f'Gw{len(S) - 1}', f'G{len(S) - 1}wag')
+    for tg, x0, full, es in (('G', st['train'], st['full'], st['e']), ('H', st['old'], set(), [TRE]*len(S))):
+        if x0 is None: continue
+        for k, s in enumerate(S):
+            def bld(sx0, s=s, k=k):
+                def ad(n, p, c, M, g): add(f'{tg}{k}_{n}', p, c, T(sx0 - s[1], 0, 0) @ M, f'{tg}{k}{g}' + (n if g == 'part' else ''))
+                supply(s, es[k], kind, s[0] in full, ad)
+            sk = s_G(x0 - k*WP); rails.cart('G', sk, bld, 0.0, f'{tg}{k}wag', f'{tg}w{k}')
+            lcheck.RESTING.update({f'{tg}{k}wag': 'rolls on the rails', f'{tg}{k}plg': 'slides in the walls'})
+            if k:
+                front = (rails.cart_frame('G', sk) @ np.array([150, -84, 10, 1.0]))[:3]; rear = rails.cart_stud('G', s_G(x0 - (k - 1)*WP))
+                d = (rear - front)[[0, 2]]; d /= np.linalg.norm(d)
+                rails.coupler_at(front, d, f'{tg}c{k}f', f'{tg}{k}wag'); rails.coupler_at(rear, -d, f'{tg}c{k}r', f'{tg}{k - 1}wag')
+        rails.loco_at('G', s_G(x0 - (len(S) - 1)*WP), f'{tg}loco', f'{tg}loco', f'{tg}w{len(S) - 1}', f'{tg}{len(S) - 1}wag')
+        rails.loco_front('G', s_G(x0), f'{tg}locof', f'{tg}locof', f'{tg}w0', f'{tg}0wag')
     for p in P[n0:]:
-        if p['body'].startswith('G') and 'part' in p['body']: lcheck.RESTING.setdefault(p['body'], 'held by the supply tooling')
+        if p['body'][0] in 'GH' and 'part' in p['body']: lcheck.RESTING.setdefault(p['body'], 'held by the supply tooling')

@@ -113,7 +113,7 @@ def build(st=None):
         rails.loco_at(side, sc, f'tloco{side}', f'tloco{side}', f'tw{side}', f'sled{side}')
         asm2.pusher(side, st['theta'])
     import gate
-    robot_out.floor(); gate.build(['P', 'R', 'SA', 'SB'] + (['NA', 'NB'] if st.get('ks') else []) + (['G' if cfg['tool'] in shoulder.ARMS else 'E'] if st['s2'] else []))
+    robot_out.floor(); gate.build(['P', 'R', 'SA', 'SB'] + (['NA', 'NB'] if st.get('ks') else []) + ((['G', 'H'] if cfg['tool'] in shoulder.ARMS else ['E']) if st['s2'] else []))
     ride_over_belt_ends(st); ground()
     return P
 
@@ -138,11 +138,11 @@ def ride_over_belt_ends(st):
         if p['body'] in riders: p['M'] = T(0, -lift, 0) @ p['M']
 
 D_STOP = shoulder.D_STOP; DRV0 = line2.DRV
-PHASES = line2.PHASES[:-2] + [('drive', 4.0), ('lower', 1.5), ('ufeed', 5.0), ('upush', 1.5), ('uretract', 1.0), ('uleave', 2.0), ('swap', 9.0)]
-TOT = sum(d for _, d in PHASES)                      # 50 s; 'swap': the finished robot drives off, the next pallet comes in, trains fetch parts
+PHASES = line2.PHASES[:-2] + [('drive', 4.0), ('lower', 1.5), ('ufeed', 5.0), ('upush', 1.5), ('uretract', 1.0), ('uleave', 2.0), ('swap', 14.0)]
+TOT = sum(d for _, d in PHASES)                      # 55 s; 'swap': the finished robot drives off, the next pallet comes in, trains fetch parts
 U_WAIT = 520.0                                        # module wagon waits up on the curve, well clear of the robots driving past
 T_KBACK = 14.8                                        # the empty kit wagon, leaving with the robot at 8.2, has run round its oval to the kit press
-T_PAL, T_NEW = (31.6, 40.6), (43.0, 50.0)
+T_PAL, T_NEW = (31.6, 40.8), (46.0, 55.0)
 def cycle(t, cfg='tug'):
     tot = sum(d for _, d in PHASES); u = (t % 1.0)*tot
     for name, dur in PHASES:
@@ -178,7 +178,7 @@ def cycle(t, cfg='tug'):
     kind = CFG[cfg]['tool']; arm = kind in shoulder.ARMS; S0 = shoulder.s_station(kind); sx = lambda x: rails.s_of_x('UA', x); st['umod'] = 'wagon'; wait = U_WAIT
     if arm:                                                         # the arm is ready only just in time: the wagon comes straight from the press
         st['tp'] = armst.state(ta, kind, tot); wait = sx(st['tp']['ux'])
-        st['ucart'] = S0 + RUN + (sx(armst.state(0.0, kind, tot)['ux']) - S0 - RUN)*ease(ta/1.5) if ta < 1.5 else wait
+        st['ucart'] = wait
         st['tool_parts'] = armst.names(kind, st['tp']['done'])
     else:                                                           # every robot gets its tool
         st['tp'] = toolst.state(ta, tot)
@@ -198,7 +198,7 @@ def cycle(t, cfg='tug'):
         gp = ease((ta - T_PAL[0])/(T_PAL[1] - T_PAL[0])); gn = ease((ta - T_NEW[0])/(T_NEW[1] - T_NEW[0]))
         x = PXE + (PX_GATE - PXE)*gp + (PXK + RUNK - PX_GATE)*gn; st.update(pal_x=x, belt_m=-RUNK - PXK + PXE + (x - PXE), new_in=ta >= T_NEW[0])
     if name == 'swap': st['out'] = f; g = 1.0
-    if name in ('uleave', 'swap'): st.update(ucart=S0 + RUN*g, ue=shoulder.TR, umod='robot', ta=90.0 + 35.0*g if arm else tools.FWD[kind]*g)      # the robot tries its new arm
+    if name in ('uleave', 'swap'): st.update(ucart=S0 + RUN*g if not (arm and name == 'swap') else S0 + RUN + (wait - S0 - RUN)*ease((ta - 41.0)/3.6), ue=shoulder.TR, umod='wagon' if arm and name == 'swap' else 'robot', ta=90.0 + 35.0*g if arm else tools.FWD[kind]*g)      # the robot tries its new arm
     return st
 
 if __name__ == '__main__':

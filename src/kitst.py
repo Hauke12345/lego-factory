@@ -201,7 +201,7 @@ def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
 # the kit wagon arrives past the press and waits ahead: its plug shoe could not pass a hanging motor kit. When the kit hangs ready it backs in.
 T_BACKIN = (18.0, 19.8)
 T_FORK, T_REL, T_BACK = (19.8, 21.0), (21.0, 21.7), (21.7, 22.8)           # fork in, ram up, fork (with the kit) back
-T0 = 22.9; T_COME = 2.0; T_STACK = 49.0; T_DIP, T_LIFT, T_STEP = 0.62, 0.62, 0.85            # the work for the next robot starts when the wagon has left
+T0 = 22.9; T_COME = 2.0; T_STACK = 54.0; T_DIP, T_LIFT, T_STEP = 0.62, 0.62, 0.85            # the work for the next robot starts when the wagon has left
 T_ON = (22.8, 25.0); GO_ON = 900.0                                          # and ahead again, waiting for the next robot
 T_GIVE = 7.8                                                               # the robot has taken the kit this long before the wagon is back here
 REST = 824.0                                                               # the empty train backs off this far to be restocked
@@ -211,9 +211,9 @@ def r_on(kind, stage):
     above = STAGES[kind][STAGES[kind].index(stage) - 1]
     return (Y_NEST - H[stage]) - ybot(kind, above)
 OUT = 2000.0                                                               # so far behind its resting place the train is out of sight behind the gate
-T_BACKN = (69.0, 72.6)
+T_BACKN = (74.0, 77.6)
 def schedule(kind):
-    """[(t0, t1, what, a, b)]: train position (x of wagon 0) and ram travel, t = 22.9 .. 72.9 (runs over the end of the cycle)."""
+    """[(t0, t1, what, a, b)]: train position (x of wagon 0) and ram travel, t = 22.9 .. 77.9 (runs over the end of the cycle)."""
     ev = []; t = T_STACK; S = STAGES[kind]; far = stop_x(kind, 'device') + REST; r = -UP
     def ram(b, d=T_DIP):
         nonlocal t, r; ev.append((t, t + d, 'ram', r, b)); t += d; r = b
@@ -227,7 +227,7 @@ def schedule(kind):
     go(far + OUT, 3.4); ev.append((t, t, 'reload', None, None)); t = max(t + .2, T_BACKN[0]); go(far, T_BACKN[1] - t)       # out through the gate, back with new parts
     return ev
 _SCH = {}
-def state(kind, w, tot=50.0):
+def state(kind, w, tot=55.0):
     w = w % tot
     if kind not in _SCH: _SCH[kind] = schedule(kind)
     ev = _SCH[kind]; far = ev[0][3]; ramp = lambda ab: _ez((w - ab[0])/(ab[1] - ab[0])); t = w if w >= T0 else w + tot

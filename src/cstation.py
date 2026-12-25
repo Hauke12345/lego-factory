@@ -28,7 +28,7 @@ T_INS = 0.28
 # closing the loop (instead of insertion 34): fork out, link 34 straight in, jaw presses, fork back to its guiding position
 CL_OUT, CL_INS, CL_PR, CL_RUN = 0.45, 0.30, 0.40, 0.15
 T_CLOSE = CL_OUT + CL_INS + CL_PR + CL_RUN
-TOT = 50.0                                         # line3.TOT
+TOT = 55.0                                         # line3.TOT
 U_B = REF['chain']                               # chain building starts (table flat again, belt brought forward)
 N_ADV = 36                                         # 34 links + 2: the sprockets turn 3 whole turns, axles line up with the next set
 Q_FWD = (REF['down2'][1], REF['down2'][1] + 0.5)
@@ -37,7 +37,7 @@ def _seg(u, k): a, b = REF[k]; return _ez((u - a)/(b - a))
 
 FLAP_LEAD = ((0, 1.35, 1.6, 2.5, 4.0, 5.7, 7.4, 9.2, 10.8, 12.1, 13.2), (23.2, 23.2, 35.2, 35.0, 33.4, 31.8, 30.2, 28.6, 26.4, 24.8, 23.2))
 def state(u):
-    """station state at refill time u (0 .. 50)."""
+    """station state at refill time u (0 .. 55)."""
     st = dict(u=u)
     th = 90.0
     if REF['up1'][0] <= u < REF['down1'][1]:

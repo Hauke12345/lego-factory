@@ -1,7 +1,7 @@
 """Wagon works: the bench (layer_wagon.py) and the wheel station (wheelst.py) as one line that never stops. Frame: wheelst.py's.
 
   bench    : at XB the bricklayer lays a chassis with its walls. Its parts come on trains of three wagons, one after the other (TRIPS), through gate V
-  row      : a loco with a long nose pushes the finished chassis out; NQ of them wait on the smooth rail, touching each other. The push moves the whole row on by one:
+  row      : a geared car with a long nose (rack beside the track) pushes the finished chassis out; NQ of them wait on the smooth rail, touching each other. The push moves the whole row on by one:
              the front one enters the wheel station, the wagon finished there rolls on along the elevated track and out through gate W
   wheels   : tool trains on both sides, coming in and leaving through gate W: pins, L-beams, wheels
   python3 works.py N [k0 k1]: clash check at N times; python3 flow.py works 0.2: does anything appear or vanish?"""
@@ -135,11 +135,16 @@ def ground():
         for i in range(14): trk(f'S{s}{i}', 3200.0 - 320.0*i, ws.ZL*s)
     for ix in range(-8, 6):
         for iz in (-1, 0, 1): add(f'bp{ix}_{iz}', '3811', 74 if iz else LBG, T(640.0*ix, 0, 640.0*iz))
+    for i in range(3):                                                                   # rack for the pushing loco, half a stud off the grid
+        x = XB - 520.0 + 160*i
+        for u in (-70, -30, 30, 70): add(f'xk{i}_j{u}', '3794b', DBG, T(x + u, -8, 100) @ R('y', 90))
+        add(f'xk{i}_b', '3008', LBG, T(x, -32, 100))
+        for d in (-40, 40): add(f'xk{i}_r{d}', '3743', asm2.YEL, T(x + d, -40, 100))
     gate.build(['W', 'V'])
 def build(t):
     W = plan(); TW = cycle_time(); P.clear(); D = W['D'] + 0.4
     g, b = E((t - D)/T_PUSH), E((t - D - T_PUSH)/T_NOSE); tip = -190.0 + 370.0*g - 370.0*b; dx = max(0.0, -190.0 + 370.0*g + 160.0) if t > D else 0.0; q = max(0.0, dx - 20.0)
-    platform(); ground(); bench(t, TW, dx); ws.push_loco(XB + tip)
+    platform(); ground(); bench(t, TW, dx); ws.push_loco(XB + tip, True)
     for i in range(NQ): ws.chassis(-320.0*(i + 1) + q, 0, f'q{i}', f'q{i}'); lcheck.RESTING[f'q{i}'] = 'lies on the smooth rail'
     st = wheel_state(t); ws.chassis(q, st['stage'], 'new', 'nw'); lcheck.RESTING['new'] = 'lies on the tiles between the lips'
     for i in range(1, 6): ws.chassis(320.0*i + q, 3, f'f{i}', f'f{i}'); lcheck.RESTING[f'f{i}'] = 'rolls on the elevated track'
