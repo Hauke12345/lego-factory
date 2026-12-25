@@ -7,7 +7,7 @@ col = lambda h: tuple(int(h[i:i + 2], 16)/255 for i in (0, 2, 4))
 AREA = {'yard': 'E2CF8C', 'units': '8FB4EE', 'kits': '9CC4AC', 'line': 'FFFFFF', 'arms': 'D99A96', 'wagons': 'DDB6EE', 'press': 'FFEC6C', 'site': '7FE07A'}
 LAB = [('yard', 8900, 9300, 'Loading yard'), ('units', -2050, 6900, 'Track units'), ('units', -2050, -6700, 'Track units'), ('kits', 5000, 3000, 'Motor and sensor kits'), ('line', 900, -1700, 'Robot line'), ('arms', -5900, 1700, 'Arm press'), ('wagons', -1000, -15300, 'Wagon works'), ('press', -10900, -15000, 'Brick press'), ('site', -11300, -10300, 'Building site'), ('site', -5000, -9400, 'Bridge')]
 WAY = [(-1500, 1700), (-1700, 1900), (-1700, 5300), (-1500, 5300), (-1500, 1700), (-1450, 1060), (-1220, 500), (-650, 260), (0, 60), (0, 0), (-2760, 0), (-2760, -8890), (-9300, -8890)]
-CAPS = [(5.2, 10.2, 'We follow one track unit', 'from its first beam until its robot drives off'), (11.2, 18.0, 'The track unit grows', 'Every station along the supply train presses on its part'), (19.0, 28.5, 'Wheels and chain', 'The chain of 34 links was closed next door, at the chain station'), (30.5, 39.0, 'Handover', 'The finished unit changes to the wagon of the robot line'),
+CAPS = [(5.2, 10.2, 'We follow one track unit', 'from its first part until its robot drives off'), (11.2, 21.5, 'The track unit grows', 'Every station along the supply train presses on its part'), (22.5, 29.8, 'Wheels and chain', 'The chain of 34 links was closed next door, at the chain station'), (30.5, 39.0, 'Handover', 'The finished unit changes to the wagon of the robot line'),
         (42.6, 49.2, 'Meanwhile: the robot body', 'It gets a motor on one shoulder and a sensor on the other'), (50.0, 57.0, 'Our track unit goes on', 'Both sides are pressed on at the same time'), (57.8, 62.0, 'Upright', 'The robot is tipped onto its own tracks'), (62.8, 67.8, 'The arm', 'Built next door, pressed on as the last part'), (69.2, 79.0, 'Off the line', 'In the background the robot before it crosses the bridge')]
 smooth = lambda x: float(np.clip(x, 0, 1)**2*(3 - 2*np.clip(x, 0, 1)))
 def show(tau, a, b, f=.5): return smooth((tau - a)/f)*smooth((b - tau)/f)
@@ -51,7 +51,7 @@ def overlay(f):
     return np.frombuffer(S.get_data(), np.uint8).reshape(H, S.get_stride()//4, 4)[:, :W].copy()
 sky = np.repeat(np.array([[[205, 178, 150]]])*(1 - np.linspace(0, 1, H)[:, None, None]) + np.array([[[238, 230, 222]]])*np.linspace(0, 1, H)[:, None, None], W, 1).astype(np.uint8)
 def main():
-    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(O.FPS), '-i', '-', '-c:v', 'libx264', '-crf', '25', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE); last = None; miss = 0
+    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(O.FPS), '-i', '-', '-c:v', 'libx264', '-crf', '29', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE); last = None; miss = 0
     for f in range(O.NF):
         p = f'{DIR}/f_{f:04d}.png'
         if (f % STEP == 0 or last is None) and os.path.exists(p):
