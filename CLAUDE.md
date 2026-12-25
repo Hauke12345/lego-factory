@@ -178,6 +178,10 @@ User's rule: every station works without a break, with construction parts coming
   loosely where it would sit at the end of the push; the pusher drives the tool onto it and the tool goes back with the part. That works where the tool grips by friction: pins in a thin beam, parts on
   an axle in a cross hole (all three tools of the wheel station, S0, S2, S4 of the unit line). Beams that only hang on round rods (S1, S3, S5) and the idler axles (S6) need a nest that is open along the
   lane, so that it can drive away from under the part while the tool still holds it sideways. Resting heights: an axle or pin on a tile lies 6 above it, which fits the tools' hole rows.
+  Pins (3673), worked out on paper only: the nest must hold less than the tool's thin beam, the tool less than the brick. So no hole in the nest, the pin has to lie loose. Tile tops at -156 give
+  the right height (-162), but the pin's collar (radius 8) needs a gap, its centre of mass is at the collar (support on both sides needed), and the thin beam sweeps the outer 10 LDU. Fits: push the tool
+  10 LDU less deep than on the chassis, tile under the inner end, wall of a panel 4865 (4 thick, top on the grid) just outside the collar. Sideways guides at +-6: bars of radius 4 standing 10 beside
+  the pin; no good place for them found yet. Grooves between studs centre the pin, but 1.5-2.5 LDU off in height. Axle pins (tools 1, 2) are easier: their axle half is loose in a round hole.
 - Not continuous yet: `layer.py`'s own demo (one piece of wall, no loco on the parts train).
 - `sweep_box.py` skipped track pieces; `pads()` had put some plates into neighbouring track. Fixed (`rails.pad_free`); check tracks with frame parts whenever a lane moves.
 
