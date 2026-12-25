@@ -18,6 +18,7 @@ rails.STRAIGHT['WT'] = ((3360.0, -ws.ZL), (-1.0, 0.0), 14*320.0); rails.LANE_DEF
 for L in ('WS', 'WT'): rails._PATHS.pop(L, None)
 E = ws.E
 # ---------------------------------------------------------------- bench: three-wagon trains
+rails.LANE_DEF['LS'] = (310.0, 1.0)              # couplers on the same side of both wagon ends
 TX_OUT, TX_IN = 3.2, 3.0                         # a train drives out, the next one comes in
 XHID = (XV - 200.0) - XB                         # wagon 0 of a hidden train, bench frame
 _W = {}

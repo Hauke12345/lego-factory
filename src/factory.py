@@ -10,8 +10,8 @@ import asm2, rails, lcheck, factory_snap, robot_out
 from asm2 import T, R, add, P, LBG, DBG, ORG, YEL, BLK
 Path, SEG, RC = rails.Path, 320.0, 800.0; Q90 = np.pi/2
 XEAST = 10240.0; XWEST = -11840.0; ZN, ZS = 14730.0, -17590.0                          # edges of the world (ZN is the robot line's + side)
-X0, ZW = 960.0, -14390.0                        # wagon works: its origin
-XP, ZP = -9000.0, -15690.0                      # brick press
+X0, ZW = 2240.0, -14390.0                        # wagon works: its origin
+XP, ZP = -8920.0, -15690.0                      # brick press
 SX, SZ = -8680.0, -10240.0                      # bricklayer on the building site
 RY = R('y', 180); G_WORKS = T(X0, 0, ZW) @ RY; G_PRESS = T(XP, 0, ZP) @ RY; G_SITE = T(SX, 0, SZ)
 LINES = {}; PTS = []; ROLE = {}
@@ -39,20 +39,20 @@ def network():
     LINES.clear(); PTS.clear(); ROLE.clear()
     for s, S in ((1, 'A'), (-1, 'B')):                                                        # s = -1: mirrored side
         t = lambda c: c if s > 0 else {'L': 'R', 'R': 'L'}[c]
-        double('S' + S, (-1450, 7880*s), (0, s), -s, 'units', (2, t('R'), 14), (t('R'), 12), 12, True)                   # supply trains of the track-unit lines
-        double('N' + S, (2880, 4200*s), (0, s), s, 'kits', (t('R'), 3), (1, t('R'), 4), 12)                              # kit parts   (branch on the -x side)
-        line('P' + S, (3060, PZ*s), (0, s), 'kits', t('R'), 17)                                                         # pins
-        line('L' + S, (-1870, 8480*s), (0, s), 'units', 8, t('R'), 33)                                                  # chain links for the link belt
-    line('hub', (3500, 0), (1, 0), 'hubs', 19)
-    double('E', (-6760, -20), (-1, 0), -1, 'tools', (2, 'R', 36, 'R', 42), ('R', 32, 'R', 40), 11, True)               # tool parts (north about)
+        double('S' + S, (-1450, 7880*s), (0, s), -s, 'units', (2, t('R'), 14), (t('R'), 12), 14, True)                   # supply trains of the track-unit lines
+        double('N' + S, (2880, 4200*s), (0, s), s, 'kits', (t('R'), 3), (1, t('R'), 4), 14)                              # kit parts   (branch on the -x side)
+        line('P' + S, (3060, PZ*s), (0, s), 'kits', t('R'), 19)                                                         # pins
+        line('L' + S, (-1870, 8480*s), (0, s), 'units', 8, t('R'), 35)                                                  # chain links for the link belt
+    double('E', (-6760, -20), (-1, 0), -1, 'tools', (2, 'R', 36, 'R', 42), ('R', 32, 'R', 40), 13, True)               # tool parts (north about)
     q = line('Gi', (-6500, -4340), (0, -1), 'arms', 'R', 8, 'R', 54, 'R', 39); o = line('Go', (-3620, -6260), (0, -1), 'arms', 'R', 19, 'R', 62, 'R', 41)      # arm parts drive through: in at G, out at H
-    yard('G', q, o, 'arms', 16, True)
-    double('B', (4500, ZW - 310), (1, 0), -1, 'works', (6,), (6,), 4)                                                  # bench parts
-    line('TA', (-1120, ZW - 220), (-1, 0), 'works', 'L', 0, 'L', 33); line('TB', (-1120, ZW + 220), (-1, 0), 'works', 'R', 0, 'R', 33)     # wheel tools
-    line('br', (-5620, ZW - 220), (1, 0), 'press', 'R', 1, 'L', 43)                                                    # bricks for the press
-    line('si', (-9640, -10000), (-1, 0), 'site', 'L', 17, 'L', 60)                                                     # bricks for the site
-    points((-5620, ZW), (1, 0), 1, 'Va', 'wagons'); line('Vs', (-4660, ZW + 320), (1, 0), 'wagons', 3); line('Vt', (-2740, ZW + 320), (1, 0), 'wagons', 2)
-    points((-2740, ZW + 320), (-1, 0), -1, 'Vb', 'wagons'); line('Vw', (-3700, ZW + 640), (-1, 0), 'wagons', 5, 'R', 12)
+    yard('G', q, o, 'arms', 17, True)
+    line('TA', (X0 - 2080, ZW - 220), (-1, 0), 'works', 'L', 0, 'L', 31); line('TB', (X0 - 2080, ZW + 220), (-1, 0), 'works', 'R', 0, 'R', 31)     # wheel tools
+    double('W', (XP + 3380, ZW - 220), (1, 0), -1, 'press', (1, 'R', 1, 'L', 20), ('R', 1, 'L', 21), 17)              # bricks for the press
+    line('si', (-9640, -10000), (-1, 0), 'site', 'L', 18, 'L', 61)                                                     # bricks for the site
+    line('se', (-7720, -10000), (1, 0), 'site', 'R', 8)                                                                # its empty wagons go on ahead
+    # new wagons: stub 'Vs' (they get their couplers in the hall at its west end), points to the press (V) or to the building site (Vw)
+    line('Vs', (XV0, ZW + 320), (1, 0), 'wagons', 8); points((XV0, ZW + 320), (-1, 0), -1, 'Vb', 'wagons'); points((XP + 3380, ZW), (1, 0), 1, 'Va', 'wagons'); line('Vr', (X0 - 4660, ZW), (-1, 0), 'wagons', 3); line('Vw', (XV0 - 960, ZW + 640), (-1, 0), 'wagons', 3, 'R', 16)
+XV0 = XP + 3380 + 1920.0                        # west end of the stub
 PZ = 4380.0
 # ---------------------------------------------------------------- stand-in for the points' branch
 import ldr
@@ -114,7 +114,7 @@ def train_on(L, lane_pt, lane_h, name, s_mid, pre, rev=False):
 # ---------------------------------------------------------------- floor, road for the robots, portals in the east
 def zone(x, z):
     if x > 5700: return 'yard'
-    if x < -5300 and -13400 < z < -8200: return 'site'
+    if x < -3300 and -12800 < z < -7500: return 'site'
     return 'hall'
 ZCOL = {'yard': 19, 'site': 74, 'hall': LBG}
 def floor():
@@ -140,7 +140,7 @@ def portals():
     for i, (z, w) in enumerate(INLET()):
         nm = f'I{i}'; gate.GATES[nm] = ('x', XEAST - 160.0, z - w/2, z + w/2, 408); gate.gate(nm)
 def INLET():
-    Z = sorted(q.p[1] for n, q in LINES.items() if n.endswith('y') or n in ('PA', 'PB', 'LA', 'LB', 'hub', 'TA', 'TB', 'br', 'si')); out = []
+    Z = sorted([q.p[1] for n, q in LINES.items() if n.endswith('y') or n in ('PA', 'PB', 'LA', 'LB', 'TA', 'TB', 'si')] + [0.0, ZW - 310]); out = []
     g = [[Z[0]]]
     for z in Z[1:]:
         if z - g[-1][-1] < 440 and z - g[-1][0] < 440: g[-1].append(z)
@@ -180,7 +180,7 @@ def trains(S):
     train_on(S['trE'], (0, -20), (1, 0), 'Ei', 4500.0, 'xE1', rev=True); train_on(S['trE'], (0, -20), (1, 0), 'Ey', 1500.0, 'xE2', rev=True)
     train_on(S['trG'], (-6500, 0), (0, 1), 'Gy', 2700.0, 'xG1', rev=True); train_on(S['trG'], (-6500, 0), (0, 1), 'Gi', 8000.0, 'xG2', rev=True)
 HALF = dict(units=245, kits=110, hubs=110, tools=230, arms=275, works=215, press=80, site=80, wagons=80)      # widest part of the trains, from the lane's middle
-HALF_L = dict(PA=155, PB=155, LA=80, LB=80, Bi=80, Bo=80, By=80)
+HALF_L = dict(PA=155, PB=155, LA=80, LB=80)
 def grp(n): return 'V' if n[0] == 'V' else re.sub(r'(a2?m|b2?m|[ab]e|[iyo])$', '', n) if n not in ('si',) else n
 KNOWN = [{'NAam', 'PA'}, {'NBam', 'PB'}, {'TA', 'TB'}]
 def clearance():
