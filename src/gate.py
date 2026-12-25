@@ -9,12 +9,15 @@ XR = -2760.0
 #        name    wall across  plane     opening from .. to   height (LDU)
 GATES = {'P': ('x', 2440.0, -210.0, 210.0, 480), 'R': ('z', -1010.0, XR - 300, XR + 340, 672),
          'SA': ('z', 7690.0, -2120.0, -1220.0, 408), 'SB': ('z', -7710.0, -2120.0, -1220.0, 408),
-         'NA': ('z', 4210.0, 2700.0, 3180.0, 408),    'NB': ('z', -4230.0, 2700.0, 3180.0, 408),
+         'NA': ('z', 4210.0, 2660.0, 3300.0, 408),    'NB': ('z', -4230.0, 2660.0, 3300.0, 408),
+         'G':  ('z', -4390.0, -6860.0, -6140.0, 744),
          'E':  ('x', -6200.0, -330.0, 290.0, 744)}
 def hidden(x, z, m=0.0):
     """is a wagon with its middle here wholly behind a gate? m: half its length"""
-    return abs(z) > 7710 + m or (abs(z) > 4230 + m and x > 2500) or (x < -6200 - m and abs(z) < 700) or (x > 2440 + m and abs(z) < 260) or (z < -1000 - m and -3400 < x < -2300)
+    return abs(z) > 7710 + m or (abs(z) > 4230 + m and x > 2500) or (x < -6200 - m and abs(z) < 700) or (x < -6000 and z < -4390 - m) or (x > 2440 + m and abs(z) < 260) or (z < -1000 - m and -3400 < x < -2300)
 BR = {8: '3007', 6: '2456', 4: '3001', 3: '3002', 2: '3003'}
+WORKS = {'W': ('x', 1700.0, -480.0, 480.0, 408), 'V': ('x', -3500.0, 200.0, 420.0, 408)}          # the wagon works (works.py), in its own frame
+GATES.update(WORKS)
 def _run(n, first):
     """n studs in pieces of up to 8, the first one `first` long"""
     out = [first] if first < n else [n]; n -= out[0]

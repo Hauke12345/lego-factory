@@ -113,7 +113,7 @@ def build(st=None):
         rails.loco_at(side, sc, f'tloco{side}', f'tloco{side}', f'tw{side}', f'sled{side}')
         asm2.pusher(side, st['theta'])
     import gate
-    robot_out.floor(); gate.build(['P', 'R', 'SA', 'SB'] + (['NA', 'NB'] if st.get('ks') else []) + (['E'] if st['s2'] and cfg['tool'] not in shoulder.ARMS else []))
+    robot_out.floor(); gate.build(['P', 'R', 'SA', 'SB'] + (['NA', 'NB'] if st.get('ks') else []) + (['G' if cfg['tool'] in shoulder.ARMS else 'E'] if st['s2'] else []))
     ride_over_belt_ends(st); ground()
     return P
 

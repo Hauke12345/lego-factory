@@ -117,17 +117,18 @@ def carrier(sx, e, body='usled', pb='uplung'):
 # ---------------------------------------------------------------- the station in the line
 from rails import SEG
 XS = -5700.0                                        # siding G: in from -z, along the press, out to -z again
+NG = 28                                             # straights of the way in; the train of 12 wagons fits behind the gate at z -4400
 def _path():
     for t1 in (1, -1):
-        q = rails.Path((XS - rails.RC, ZE - rails.RC - 10*SEG), (0.0, 1.0)); q.S(10*SEG).A(np.pi/2, t1)
+        q = rails.Path((XS - rails.RC, ZE - rails.RC - NG*SEG), (0.0, 1.0)); q.S(NG*SEG).A(np.pi/2, t1)
         if abs(q.p[0] - XS) < 1 and abs(q.p[1] - ZE) < 1: break
     q.S(4*SEG).A(np.pi/2, t1).S(8*SEG); assert q.h[1] < -0.99, q.h
     return q
 rails._PATHS['G'] = _path()
 rails.LANE_DEF['G'] = (ZE, 1.0); rails.DRIVE_SIDE['G'] = -1
-S0G = 10*SEG + rails.RC*np.pi/2
+S0G = NG*SEG + rails.RC*np.pi/2
 def s_G(x): return S0G + (x - XS)
-T_IN, T_IDX, T_PUSH, T_RET, FAR = 2.4, 0.85, 0.85, 0.65, 800.0
+T_IN, T_IDX, T_PUSH, T_RET, FAR, OUT = 2.4, 0.85, 0.85, 0.65, 800.0, 5940.0
 T_STEP = T_IDX + T_PUSH + T_RET
 def t_end(kind): return T_IN + len(steps(kind))*T_STEP - T_IDX
 def e_of(theta): return float(np.clip(asm2.face_z(theta, ZMP, RC) + ZT, 0, TRE))
@@ -135,17 +136,20 @@ def state(ta, kind, tot=50.0):
     """ta: seconds in the line cycle. train: position of the first supply wagon's centre along the press straight (x), ux: centre of the tool wagon"""
     S = steps(kind); n = len(S); ox = lambda k: XP - S[k][1] - OFFS; TE = t_end(kind); al = [s[0] for s in S]
     st = dict(train=XP - FAR, theta=np.pi, e=[TRE]*n, done=set(), full=set(al), ux=ox(0), kind=kind)
+    lead = lambda: XP - FAR*(1 - _ez((ta - 0.4)/(T_IN - 0.4)))                 # the first wagon comes forward
+    if ta < T_IN - T_IDX: st['train'] = lead()
     if T_IN - T_IDX <= ta < TE:
         k = min(n - 1, int((ta - (T_IN - T_IDX))//T_STEP)); q = ta - (T_IN - T_IDX) - k*T_STEP; g = _ez(q/T_IDX)
         st['train'] = XP + (k - 1 if k else -FAR/WP)*WP*(1 - g) + k*WP*g
+        if k == 0 and ta < T_IN: st['train'] = lead()
         st['done'] = set(al[:k]); st['ux'] = ox(max(k - 1, 0))*(1 - g) + ox(k)*g
         if q >= T_IDX:
             p = q - T_IDX; th = np.pi*(1 - _ez(p/T_PUSH)) if p < T_PUSH else -np.pi*_ez((p - T_PUSH)/T_RET)
             st['theta'] = th; st['e'][k] = e_of(th)
             if p >= T_PUSH: st['done'] = set(al[:k + 1])
     elif ta >= TE:
-        st['done'] = set(al); st['ux'] = ox(n - 1); st['train'] = XP + (n - 1)*WP - ((n - 1)*WP + FAR)*_ez((ta - TE - 1.5)/7.5)
-    st['full'] = set(al) - st['done'] if ta < TE + 9.0 else set(al)
+        st['done'] = set(al); st['ux'] = ox(n - 1); t1 = tot - 6.6; st['train'] = XP + (n - 1)*WP - ((n - 1)*WP + OUT)*_ez((ta - TE - 0.6)/(t1 - .3 - TE - 0.6)) + (OUT - FAR)*_ez((ta - t1)/6.5)
+    st['full'] = set(al) - st['done'] if ta < tot - 6.7 else set(al)
     return st
 def layout(taken):
     import stops; stops.reserve(taken, *stops.ROBOT_FOOT)

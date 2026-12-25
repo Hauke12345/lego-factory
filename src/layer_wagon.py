@@ -52,17 +52,23 @@ def lips():
         for i in range(2): a(f'c{s}{i}', '3001', LBG if i else DBG, 0, -116 - 24*i, Z0 + 60*s); a(f'd{s}{i}', '3062b', YEL, -50, -116 - 24*i, Z0 + 50*s)
         for i in range(2): a(f'p{s}{i}', '3020', DBG if i else LBG, 0, -148 - 8*i, Z0 + 60*s); a(f'q{s}{i}', '6141', YEL, -50, -148 - 8*i, Z0 + 50*s)     # round posts: the way in for the plate
         a(f'lip{s}', '3031', RED, 0, -164, Z0 + 60*s)                                           # 4x4: hangs on both stud rows of its column (sim/bench_forces.py)
-def static():
-    for z, L in ((-layer.ZT, 'LL'), (layer.ZT, 'LR'), (layer.ZS, 'LS'), (Z0, 'LP')): rails.STRAIGHT[L] = ((-960.0, z), (1.0, 0.0), 6*rails.SEG)
+def gantry_tracks(parts=(-960.0, 6), lp=True):
+    """the bricklayer's own two tracks with their racks and the parts lane; parts: (start x, straights) of that lane"""
     import stops
-    taken = set()
+    rails.STRAIGHT['LS'] = ((parts[0], layer.ZS), (1.0, 0.0), parts[1]*rails.SEG); rails.LANE_DEF['LS'] = (layer.ZS, 1.0); L_ = ['LL', 'LR', 'LS']
+    for z, L in ((-layer.ZT, 'LL'), (layer.ZT, 'LR')): rails.STRAIGHT[L] = ((-960.0, z), (1.0, 0.0), 6*rails.SEG)
+    if lp: rails.STRAIGHT['LP'] = ((-960.0, Z0), (1.0, 0.0), 6*rails.SEG); L_.append('LP')
+    for L in L_: rails._PATHS.pop(L, None)
+    taken = set(); rails.JUMP.clear()
     for s in (-1, 1): stops.reserve(taken, -1000, 1000, s*500 - 10, s*500 + 10)
-    for L in ('LL', 'LR', 'LS', 'LP'): rails.track(L); rails.tiles(L, taken)
+    for L in L_: rails.track(L); rails.tiles(L, taken)
     for s in (-1, 1):
         for i in range(-3, 3):
             x = 160.0*i + 80
             add(f'rk{s}_{i}b', '3008', LBG, T(x, -24, s*500)); add(f'rk{s}_{i}p', '3460', DBG, T(x, -32, s*500))
             for d in (-40, 40): add(f'rk{s}_{i}r{d}', '3743', YEL, T(x + d, -40, s*500))
+def static():
+    gantry_tracks()
     for i in range(-2, 2):
         for j in range(-1, 1): add(f'bp{i}_{j}', '3811', LBG, T(640*i + 320, 0, 640*j + 330))
     a = lambda n, p, c, x, y, z: add(f'pl_{n}', p, c, T(x, y, Z0 + z), 'plat'); lcheck.RESTING['plat'] = 'stands on the rails against the first pillar of the elevated track'

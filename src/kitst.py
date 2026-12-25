@@ -150,6 +150,7 @@ def wagon(side, kind, i, sx, full, pinned=True, gap=99.0):
         z0, z1, x0, x1 = FOOTP[kind][s]
         if s == 'device': floor |= {(X(x), z) for x in np.arange(x0 + 10, x1, 20) for z in np.arange(z0 + 10, min(z1, 160), 20)}      # stands one plate higher: its plug hangs low
         xs = (x0 + 30, x1 - 30) if s != 'brick' else (210, 230)                                      # the pins go in from this side (pinst.py)
+        if s != 'brick' and any(q[0] == 'brick' for q in items): xs = (x0 + 30, x1 - 50)              # room for the pin press beside it
         fences |= {(X(x), z0 - 10.0) for x in xs} | ({(X(x), z1 + 10.0) for x in xs} if s != 'brick' else set())
         if len(items) == 1 or x1 - x0 < 100: fences |= {(X(x), z) for x in (x0 - 10, x1 + 10) for z in (z0 + 10.0,)}
     fences = {(x, z) for x, z in fences if (x, z) in {(round(a_), b_) for a_, b_ in cells}}

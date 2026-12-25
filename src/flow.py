@@ -1,7 +1,7 @@
 """Continuity check: does every part really travel through the factory, or does it appear, vanish or jump somewhere?
 Two neighbouring time points of a scene are compared. Parts are matched by type and place, not by name (a part changes its name when a tool hands it over).
 Whatever finds no partner within VMAX*dt is reported: 'new' (appears), 'gone' (vanishes). Pairs further apart than normal show up as both.
-usage: python3 flow.py SCENE dt [t0 t1]     SCENE: builder tug placer lifter (whole line, one cycle, run over the seam) | wheels | bench"""
+usage: python3 flow.py SCENE dt [t0 t1]     SCENE: builder tug placer lifter (whole line, one cycle, run over the seam) | works (wagon works)"""
 import sys, re, collections, numpy as np
 import gate
 VMAX = 1700.0                                   # LDU/s = 68 cm/s, above the fastest wagon
@@ -39,14 +39,13 @@ def diff(A, B, dt):
 def stem(n): return re.sub(r'\d+(\.\d+)?', '#', n)
 def scene(name):
     """-> (build(t), length of one cycle)"""
-    if name == 'wheels': import wheelst; return wheelst.build, wheelst.DUR
-    if name == 'bench': import layer_wagon as l; return l.build, l.dur()
+    if name == 'works': import works; gate.hidden = works.hidden; return (lambda t: works.build(t % works.cycle_time())), works.cycle_time()
     import line3; tot = sum(d for _, d in line3.PHASES)
     return (lambda t: line3.build(line3.cycle((t % tot)/tot, name))), tot
 def audit(name, dt, t0=None, t1=None, verbose=True):
     f, L = scene(name); t0 = 0.0 if t0 is None else t0; t1 = L if t1 is None else t1; n = int(round((t1 - t0)/dt)); old = snap(f(t0)); tot = collections.Counter(); where = {}
     for i in range(1, n + 1):
-        t = t0 + i*dt; cur = snap(f(t if name in ('wheels', 'bench') and t < L else t % L)); g, w = diff(old, cur, dt); old = cur; g, w = ([q for q in l if not gate.hidden(q[3][0, 3], q[3][2, 3])] for l in (g, w))
+        t = t0 + i*dt; cur = snap(f(t % L)); g, w = diff(old, cur, dt); old = cur; g, w = ([q for q in l if not gate.hidden(q[3][0, 3], q[3][2, 3])] for l in (g, w))
         for kind, q in (('gone', g), ('new', w)):
             by = collections.defaultdict(list)
             for p in q: by[p[2]].append(p)
