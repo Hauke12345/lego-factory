@@ -252,7 +252,7 @@ def _seq():
     out = [(0.0, 2.5, 'move', (ZREF, ZK[0]))]; t = 2.5; n = len(tunit.STAGES)
     for k, stage in enumerate(tunit.STAGES):
         out.append((t, t + 1.2, 'push', stage)); out.append((t + 1.2, t + 1.95, 'retract', stage)); t += 1.95
-        z1 = ZK[k + 1] if k + 1 < n else ZREF; dur = 0.9 if k + 1 < n else 11.0
+        z1 = ZK[k + 1] if k + 1 < n else ZREF; dur = 0.9 if k + 1 < n else 20.0          # not before the track wagon has left the handover (11.7 s)
         out.append((t, t + dur, 'move', (ZK[k], z1))); t += dur
     return out
 SEQ = _seq(); T_LEAVE = 30.0                      # build wagon leaves the handover (tau = 0)
