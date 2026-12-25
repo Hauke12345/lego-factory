@@ -112,7 +112,10 @@ def carriage(xg, zc, r):
     for y in (-110, -30, -10, 10, 30, 110): f(f'qp{y}', '2780', BLK, T(120, y0 + y, RZ))
     f('c0', '6541', DBG, T(110, y0 + 160, RZ) @ Q90); f('c1', '3024', DBG, T(110, y0 + 184, RZ)); f('c2', '3794b', DBG, T(110, y0 + 192, RZ) @ Q90); f('c3', '3700', DBG, T(110, y0 + 200, RZ) @ Q90)
     for y in (170, 210): f(f'cq{y}', '2780', BLK, T(120, y0 + y, RZ))
-    f('c4', '3004', DBG, T(110, y0 + 224, RZ) @ Q90); f('c5', '3005', YEL, T(110, y0 + 248, FOOT[1])); f('c6', '3024', YEL, T(110, y0 + 272, FOOT[1])); f('c7', '3024', YEL, T(110, y0 + 280, FOOT[1])); f('c8', '3024', YEL, T(110, y0 + 288, FOOT[1]))
+    f('c4', '3004', DBG, T(110, y0 + 224, RZ) @ Q90); 
+    if not SHORT: f('c5', '3005', YEL, T(110, y0 + 248, FOOT[1]))
+    for i in range(3): f(f'c{6 + i}', '3024', YEL, T(110, y0 + 272 + 8*i - SHORT, FOOT[1]))
+SHORT = 0.0                                                         # 24: foot one brick shorter, for the wagon bench: carries over higher walls, does not reach the ground
 FY = YO - RY + 296.0                                                # underside of the foot, ram up
 LEV = -2.87                                                          # lever: wheel of radius 14 against the ram's edge at z 64
 AP = np.diag([-1.0, 1, -1, 1])
@@ -217,7 +220,7 @@ def train_x(t):
     (a, x), (b, y) = tk[i], tk[i + 1]; u = np.clip((t - a)/(b - a), 0, 1); return x + (y - x)*(0.5 - 0.5*np.cos(np.pi*u))
 def nest(st, q):
     """centre of the part on its wagon (x, z): edges on the deck's stud grid"""
-    s = st['hi'] - st['lo']; return (CELL[q] if q < 2 else 0.0) + (10 if round(s[0]/20) % 2 else 0), (10 if round(s[2]/20) % 2 else 0)
+    s = st['hi'] - st['lo']; return (CELL[q] if q < 2 else 0.0) + (10 if round(s[0]/20) % 2 else 0), (10 if round(s[2]/20) % 2 else 0) + st.get('nz', 0.0)
 def wagon(w, x, t):
     S = scene(); b = f'pw{w}'; a = lambda n, p, c, M: add(f'pw{w}_{n}', p, c, T(x, 0, ZS) @ M, b); lcheck.RESTING[b] = 'rolls on the rails'
     a('deck', '3027', LBG, T(0, -92, 0)); rails.wagon_wheels(x, ZS, b, f'pw{w}')

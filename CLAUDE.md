@@ -163,8 +163,9 @@ did brush them; now ZM 590 (S0-S3) and 610 (S4-S7) with contact axles. Check the
 `python3 closure.py` sorts every part of the line by how it could be put in place. 14998 parts: 10005 can be put down from above, 3073 are pushed on along an axis, 1000 chain
 links / bands / cables, 143 bought pieces (hub, motor, magnets), 147 baseplates. Factory -> robots: all four robots are made from single parts (see Status). Robots -> factory, today:
 1. **Bricklayer** (`layer.py`, below): 7011 parts (everything on the ground, with studs, up to ten bricks high).
-2. **Wagon undercarriages** (below): 962 parts, 37 wagons. With 1: 53 % of all parts.
-3. **Brick press** for wagon walls (`site_wagon.py`): shown for one wall; 2112 parts are stacked on wagons and machines.
+2. **Wagon undercarriages** (below): 962 parts, 37 wagons.
+3. **Wagon bench** (`layer_wagon.py`): 353 parts of the walls on those wagons, up to 84 LDU above the deck. With 1 and 2: 56 % of all parts.
+4. **Brick press** for higher wagon walls (`site_wagon.py`): shown for one wall.
 Missing, by size: parts pushed on sideways in the tools on the wagons and in the pushers (about 2300: the pattern of the wheel station, tools on trains and two pushers, should do for
 them), stacked parts on machines, brick structures above ten bricks (683, up to 560 LDU), tiles (199, no stud to grip), baseplates, couplers under the wagons (pressed on from below?),
 filling the nests of the parts trains, cables.
@@ -179,7 +180,9 @@ No floor tiles any more.
 `rails.wheel_parts` is the one undercarriage all wagons have: plate 4x6, four Technic bricks 1x4, plate 6x16 on top (laid from above); per corner two smooth pins, an L-beam, an axle pin
 and a train wheel (pushed on from the side). The wheel is u9241 = 55423 without its rubber ring. This replaced the bogie wheel 38340, which LDraw 2303 does not have.
 - `layer_wagon.py`: nothing on a smooth rail would hold a part when the bricklayer's foot goes up. So the first plate is put down in front of two lips and pushed under them; they hold it by
-  its outer studs, the rest is pressed onto it. A loco with a long nose then pushes the chassis out, and the row of waiting ones on. 160 time points clean, 41 s.
+  its outer studs, the rest is pressed onto it. A loco with a long nose then pushes the chassis out, and the row of waiting ones on. 
+  With `WALLS` the same bench also lays the two brick walls of the wheel station's own tool wagon (the lips hold the wagon down for that too): 16 parts, 128 s, 300 time points clean. The
+  bricklayer there has a foot one brick shorter (`layer.SHORT`), so it carries over 264 LDU instead of 240, but no longer reaches the ground.
 - `wheelst.py`: platform of two old undercarriages with the smooth rail, supply trains with three tools on each side (0 pins, 1 L-beams, 2 wheels on their axle pins), one pusher per side (the
   usual one without the 56 LDU under it, with a longer nose). Both sides push at once. The next chassis pushes the finished one onto an elevated track (88 LDU). 14.4 s a wagon, clean.
   `ramp()` brings the wagons down to the ground track, one plate a straight (11 straights); a wagon passes all kinks without a clash.

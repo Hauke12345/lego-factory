@@ -26,6 +26,10 @@ def chassis(x, stage, body, tag, e=None, up=UP):
     for n, p, c, M, g in rails.wheel_parts(0.0, 0.0):
         k = GROUP.get(g, -1)
         if k < stage: a(n, p, c if k >= 0 else 14 if n == 'pl' else 19, M, body)
+    if WALLS:
+        import layer_wagon
+        for p in layer_wagon.walls(): a(p['name'], p['part'], p['col'], p['M'], body)
+WALLS = True                                    # the chassis arrives with the brick walls of a supply wagon already on it (layer_wagon.py)
 def held(k, x, e, side, tag):
     """the parts on tool k (side A geometry: z > 0)"""
     for n, p, c, M, g in rails.wheel_parts(0.0, 0.0):

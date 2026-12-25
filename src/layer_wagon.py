@@ -8,9 +8,13 @@ import layer, wheelst, rails, asm2, lcheck
 from asm2 import T, R, add, P, LBG, DBG, RED, YEL, ORG, BLU, BLK
 Z0, UP = -70.0, wheelst.UP                       # centre line of the rail in the bricklayer's frame
 SLIDE, PUSH = 110.0, 340.0
-SLOTS = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (3, 2)]
+WALLS = True                                     # also the two brick walls of a supply wagon (wheelst.tool): the lips hold the wagon down for them too
+def walls():
+    """the walls of the wheel station's own tool wagon, in the wagon's frame"""
+    import tunit
+    keep = list(P); P.clear(); tunit.wall_holes(20.0, 'x', [(0, wheelst.Y1), (0, -106.0)], 'x', zs=(-10.0, 50.0)); W = [dict(p) for p in P]; P.clear(); P.extend(keep); return W
 def target():
-    out = []
+    out = [dict(p, name='ch_' + p['name'], M=T(0, -UP, Z0) @ p['M'], body='chassis') for p in walls()] if WALLS else []
     for n, p, c, M, g in [('deck', '3027', BLU, T(0, -92, 0), 'brick')] + rails.wheel_parts(0.0, 0.0):
         if g == 'brick': out.append(dict(name=f'ch_{n}', part=p, col=c if n == 'deck' else 19 if n != 'pl' else 14, M=T(0, -UP, Z0) @ M, body='chassis'))
     return out
@@ -24,13 +28,20 @@ def steps():
         for k in ('lo', 'hi'): st[k] = st[k] + np.array([0, low, 0])
     s[0]['slide'] = SLIDE; s[0]['press'] = []; g = min(layer.wbox(s[0]['p'])[2], key=lambda u: abs(u[0] - 10) + abs(u[1] - Z0 - 10)); c = (s[0]['lo'] + s[0]['hi'])/2
     s[0]['grip'] = (float(g[0]), float(g[1])); s[0]['dg'] = (float(g[0] - c[0]), float(g[1] - c[2]))
-    for st, sl in zip(s, SLOTS):
-        st['slot'] = sl
+    w, row = 0, 0
+    for st in s:                                                                           # nests: small parts two to a wagon, long walls in two rows, the deck alone
+        dx, _, dz = st['hi'] - st['lo']
+        if dz > 100: w += bool(row); st['slot'] = (w, 2); w += 1; row = 0
+        elif dx > 100: st['slot'] = (w, 2); st['nz'] = -40.0 if row == 0 else 20.0; row += 1
+        else: st['slot'] = (w, row); row += 1
+        if row == 2: w += 1; row = 0
+    for st in s:
         for sg in (-1, 1):
             if st['p']['name'].endswith(f'_{sg}b'): st['lim'][2, sg] = 0.0                      # no search towards the lip
     return s
 def setup():
     if layer._S.get('job') == 'wagon': return
+    layer.SHORT = 24.0; layer.FY = layer.YO - layer.RY + 272.0
     layer._S.clear(); S = layer._S; S['job'] = 'wagon'; s = S['steps'] = steps(); S['K'], S['Tr'], S['done'] = layer.timeline(s, 0.0); K = S['K']
     lift = [next(k[0] for k in K if k[4] == n) + 0.6 for n in range(len(s))]; tk = [(0.0, S['Tr'][1][1])]
     for n in range(len(s)): t0, x = S['Tr'][n + 1]; tk += [(max(t0, tk[-1][0] + .01), x), (max(lift[n], tk[-1][0] + .02), x)]
