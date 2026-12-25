@@ -36,16 +36,17 @@ def wagon(add_, sx, e, full):
         for x in PINX: add_(f'pin{x:.0f}', '3673', LBG, T(sx - 120 + x, YH, 60 - e) @ Rz, 'part')
 # ---- sequence (w as in kitst.state)
 def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
-T_PUSH, T_RET, T_OFF, T_ON = (16.6, 17.9), (17.9, 18.8), (19.1, 21.6), (14.0, 16.4)        # in and out only while the parts train rests: its loco gear would meet the pins
+T_PUSH, T_RET, T_OFF, T_ON = (26.2, 27.5), (27.5, 28.4), (28.7, 31.2), (23.6, 26.0)        # in and out only while the parts train rests: its loco gear would meet the pins
+T_OUT, T_IN, OUT = (14.4, 17.4), (17.7, 20.6), 1260.0       # for new pins it goes out through the gate behind the parts train, and comes in before it
 AWAY = -640.0                                   # towards the press, away from the parts train's loco
-def state(w, tot=41.0):
+def state(w, tot=50.0):
     w = w % tot; r = lambda ab: _ez((w - ab[0])/(ab[1] - ab[0]))
     th = np.pi - (np.pi - TH_END)*r(T_PUSH) if w < T_PUSH[1] else TH_END + (np.pi - TH_END)*r(T_RET)
-    return dict(theta=th, e=e_of(th), pinned=w >= T_PUSH[1], off=AWAY*(1 - r(T_ON) + r(T_OFF)), full=13.7 < w < T_PUSH[1])
+    return dict(theta=th, e=e_of(th), pinned=w >= T_PUSH[1], off=AWAY*(1 - r(T_ON) + r(T_OFF)) + (OUT - AWAY)*(r(T_OUT) - r(T_IN)), full=0.5*(T_OUT[1] + T_IN[0]) < w < T_PUSH[1])
 def x_brick(kind): return kitst.stop_x(kind, 'device') + kitst.REST - kitst.stop_x(kind, 'brick')      # shift of the brick (kit x 160) when the train rests
 def z_stop(side, kind):
     w = x_brick(kind) + 160.0 + kitst.C0; return 20*round(((w if side == 'A' else -w) - 90)/20) + 10       # the resting brick's centre in the world, minus half the stop
-XS0, LP = 5020.0, 9*SEG
+XS0, LP = 5340.0, 10*SEG
 rails.DRIVE_SIDE.update(PA=-1, PB=1)
 for _s, _g in (('A', 1), ('B', -1)):
     rails.STRAIGHT['P' + _s] = ((kitst.KX + 260.0 - LANE_P, _g*XS0), (0.0, -_g), LP); rails.LANE_DEF['P' + _s] = (_g*LANE_P, -1.0); rails._PATHS.pop('P' + _s, None)

@@ -131,7 +131,7 @@ T_IN, T_IDX, T_PUSH, T_RET, FAR = 2.4, 0.85, 0.85, 0.65, 800.0
 T_STEP = T_IDX + T_PUSH + T_RET
 def t_end(kind): return T_IN + len(steps(kind))*T_STEP - T_IDX
 def e_of(theta): return float(np.clip(asm2.face_z(theta, ZMP, RC) + ZT, 0, TRE))
-def state(ta, kind):
+def state(ta, kind, tot=50.0):
     """ta: seconds in the line cycle. train: position of the first supply wagon's centre along the press straight (x), ux: centre of the tool wagon"""
     S = steps(kind); n = len(S); ox = lambda k: XP - S[k][1] - OFFS; TE = t_end(kind); al = [s[0] for s in S]
     st = dict(train=XP - FAR, theta=np.pi, e=[TRE]*n, done=set(), full=set(al), ux=ox(0), kind=kind)

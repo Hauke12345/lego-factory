@@ -159,10 +159,22 @@ def pad_spots(part, M):
                 if abs(u) < 160 and abs(w) < 78 and not hit(px, pz, -8.0) and hit(px, pz, -9.5): out.append([round(px - x, 2), round(pz - z, 2), round(u, 1), round(w, 1)])
         asm2.P[:] = keep; _PADS[k] = out; json.dump(_PADS, open(f, 'w'))
     return _PADS[k]
+def pad_free(part, M, others, x, z):
+    """the plate must not touch the next piece of track either"""
+    near = [(p, N) for p, N in others if np.hypot(N[0, 3] - x, N[2, 3] - z) < 230]
+    if not near: return True
+    k = 'f:' + ';'.join(f'{p}:{N[0, 3] - x:.1f}:{N[2, 3] - z:.1f}:{N[0, 0]:.3f}:{N[2, 0]:.3f}' for p, N in near)
+    if k not in _PADS:
+        import json, os
+        keep = list(asm2.P); asm2.P[:] = [dict(name=f't{i}', part=p, col=0, M=N, body='t') for i, (p, N) in enumerate(near)] + [dict(name='p', part='3024', col=0, M=T(x, -8, z), body='p')]
+        _PADS[k] = not any('p' in c[:2] for c in lcheck.run(asm2.P, verbose=False)['clashes']); asm2.P[:] = keep
+        json.dump(_PADS, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pads.json'), 'w'))
+    return _PADS[k]
 def pads(lane, taken, pts):
     """six 1x1 plates under each piece that is not on the grid (all curves): they only carry it, the straights at its ends hold it. Returns the points that still need tiles."""
     P = path(lane); done = np.zeros(len(pts), bool)
-    for n, part, M in P.pieces('trk' + lane):
+    pc = P.pieces('trk' + lane)
+    for n, part, M in pc:
         c = M[[0, 2], 3]; near = np.hypot(*(pts - c).T) < SEG/2 - 5
         if near.sum() < 5: continue
         ok = []
@@ -171,6 +183,7 @@ def pads(lane, taken, pts):
                 x, z = round(c[0] + dx), round(c[1] + dz)
                 if abs(u - u0) > 60 or w*w0 < 0 or abs(w) < 25: continue
                 if (x, z) in JUMP or (80.0*np.floor((x + 40)/80), 40.0*np.floor((z + 30)/40) - 10) in taken: continue
+                if not pad_free(part, M, [(q, N) for m, q, N in pc if m != n], x, z): continue
                 ok.append((x, z)); JUMP.add((x, z)); break
         if len(ok) < 4: JUMP.difference_update(ok); continue
         for i, (x, z) in enumerate(ok): add(f'pad_{n}_{i}', '3024', DBG, T(x, -8, z), 'frame')

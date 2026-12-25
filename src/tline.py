@@ -19,7 +19,7 @@ PITCH = 300 + 2*rails.ARM + 16                  # coupled cart centres
 Z0 = 2560.0
 ZK = [Z0 + k*PITCH for k in range(8)]           # station |z|, S0 .. S7 (S7 furthest out: the chain station sits beyond it)
 ZT0, LT = 5980.0, 15*SEG                        # build lane: start |z|, length
-ZS0, LS = 7560.0, 16*SEG                        # supply lane (reaches past the chain station)
+ZS0, LS = 11720.0, 29*SEG                        # supply lane (reaches past the chain station)
 REFILL = 1296.0                                 # supply train backs off this far to be restocked
 for side, sg in (('A', 1), ('B', -1)):
     rails.STRAIGHT['T' + side] = ((-1790.0, sg*ZT0), (0.0, -sg), LT)
@@ -156,7 +156,7 @@ def build_side(side, st):
         for p in P[n0:]: p['name'] = side + p['name']
         if st['unit']:
             for q in unit_parts(side, unit_M(side, st['eh']), st['stages'], f'bunit{side}', f'tu{side}'): P.append(q)
-        if st['cur'] and st['ce'] > 0 and st['cur'] not in st['stages']:
+        if st['cur'] and st['cur'] not in st['stages']:
             for q in unit_parts(side, unit_M(side, part_off(st['cur'], st['ce'])), [st['cur']], f'part{side}', f'tp{side}'):
                 q['body'] = f'part{side}'; q['M'] = T(-off, 0, 0) @ q['M']; P.append(q)      # (the tool holds it, not the wagon)
     rails.cart('T' + side, s_T(st['bz']) + off, bld, -40.0, f'bwag{side}', f'bw{side}')
@@ -262,14 +262,17 @@ def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
 
 # refill stop (u: seconds from the build wagon leaving S4): S4 at the chain station takes the drive set, then S5 brings sprockets
 REF = dict(back=(0.0, 3.5), up1=(3.5, 5.5), push=(5.5, 7.0), ret=(7.0, 8.0), down1=(8.0, 10.0), fwd=(10.0, 11.5),
-           up2=(11.5, 13.5), s5push=(13.5, 15.0), s5ret=(15.0, 16.0), home=(16.0, 19.0), down2=(16.5, 18.5))
+           up2=(11.5, 13.5), s5push=(13.5, 15.0), s5ret=(15.0, 16.0), down2=(16.0, 18.0),
+           out=(17.0, 22.0), home=(22.3, 28.0), chain=18.5)
+DZ_OUT = 5360.0                                   # the whole train behind the gate
 def train_dz(u):
     def seg(k): a, b = REF[k]; return _ez((u - a)/(b - a))
     if u < REF['back'][1]: return REFILL*seg('back')
     if u < REF['fwd'][0]: return REFILL
     if u < REF['fwd'][1]: return REFILL - PITCH*seg('fwd')
-    if u < REF['home'][0]: return REFILL - PITCH
-    if u < REF['home'][1]: return (REFILL - PITCH)*(1 - seg('home'))
+    if u < REF['out'][0]: return REFILL - PITCH
+    if u < REF['home'][0]: return REFILL - PITCH + (DZ_OUT - REFILL + PITCH)*seg('out')
+    if u < REF['home'][1]: return DZ_OUT*(1 - seg('home'))
     return 0.0
 def state(t, tot):
     """unit-line state at absolute cycle time t (both sides identical)."""
@@ -296,12 +299,12 @@ def state(t, tot):
     u = (tau - SEQ[-1][0]) % tot                  # from the start of the last move (all parts used)
     started = set(done) | ({st['cur']} if st['cur'] else set())
     st['train_dz'] = train_dz(u); st['u_ref'] = u
-    if u < REF['back'][1] + 4.5: st['loaded'] = {'driveset'} if u >= REF['ret'][0] else set()      # new parts once the build wagon has gone past (6 s)
-    elif u < REF['home'][1]:                      # restocked at the refill stop (warehouse: later); the drive set from the chain station
-        st['loaded'] = set(tunit.STAGES) - {'driveset'} | ({'driveset'} if u >= REF['ret'][0] else set())
+    t_new = 0.5*(REF['out'][1] + REF['home'][0])      # behind the gate: a full train takes over (its drive set was put on when it left, one round ago)
+    if u < t_new: st['loaded'] = {'driveset'} if u >= REF['ret'][0] else set()
+    elif u < REF['home'][1] + .05: st['loaded'] = set(tunit.STAGES)
     else: st['loaded'] = set(tunit.STAGES) - started
     # S5 (loose sprockets for the chain station): loaded at the refill stop, pushed onto the table's stubs there
-    st['s5_loaded'] = REF['back'][1] <= u < REF['s5push'][1]; st['s5theta'] = np.pi; st['s5e'] = tunit.TRS
+    st['s5_loaded'] = u >= t_new or u < REF['s5push'][1]; st['s5theta'] = np.pi; st['s5e'] = tunit.TRS
     if REF['s5push'][0] <= u < REF['s5push'][1]:
         th = np.pi*(1 - _ez((u - REF['s5push'][0])/1.5)); st.update(s5theta=th, s5e=e_sup('driveset', th))
     elif REF['s5ret'][0] <= u < REF['s5ret'][1]:

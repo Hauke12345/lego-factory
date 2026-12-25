@@ -28,7 +28,8 @@ T_INS = 0.28
 # closing the loop (instead of insertion 34): fork out, link 34 straight in, jaw presses, fork back to its guiding position
 CL_OUT, CL_INS, CL_PR, CL_RUN = 0.45, 0.30, 0.40, 0.15
 T_CLOSE = CL_OUT + CL_INS + CL_PR + CL_RUN
-U_B = REF['home'][1]                               # chain building starts (table flat again, belt brought forward)
+TOT = 50.0                                         # line3.TOT
+U_B = REF['chain']                               # chain building starts (table flat again, belt brought forward)
 N_ADV = 36                                         # 34 links + 2: the sprockets turn 3 whole turns, axles line up with the next set
 Q_FWD = (REF['down2'][1], REF['down2'][1] + 0.5)
 def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
@@ -36,7 +37,7 @@ def _seg(u, k): a, b = REF[k]; return _ez((u - a)/(b - a))
 
 FLAP_LEAD = ((0, 1.35, 1.6, 2.5, 4.0, 5.7, 7.4, 9.2, 10.8, 12.1, 13.2), (23.2, 23.2, 35.2, 35.0, 33.4, 31.8, 30.2, 28.6, 26.4, 24.8, 23.2))
 def state(u):
-    """station state at refill time u (0 .. 41)."""
+    """station state at refill time u (0 .. 50)."""
     st = dict(u=u)
     th = 90.0
     if REF['up1'][0] <= u < REF['down1'][1]:
@@ -51,12 +52,12 @@ def state(u):
     st['spr'] = old or u >= REF['s5push'][1]
     st['spr_late'] = REF['s5push'][0] <= u < REF['s5push'][1]          # S5 still holds them (tline draws them)
     # chain building: 33 plain cycles (feed a link in, turn on one pitch), the closing step, 3 advances
-    v = (u - U_B) % 41.0; T33 = 33*TL; T_ALL = T33 + T_CLOSE + 3*(TL - T_INS)
+    v = (u - U_B) % TOT; T33 = 33*TL; T_ALL = T33 + T_CLOSE + 3*(TL - T_INS)
     st.update(fork=closer.S_RUN, bends=None, feed=closer.STROKE, flap=closer.FLAP0, ins=None, qhold=0.0)
     lead = _ez((u - Q_FWD[0])/(Q_FWD[1] - Q_FWD[0])) if U_B > u >= Q_FWD[0] else (1.0 if v < T_ALL else 0.0)
     if v >= T_ALL or v >= T33 + T_CLOSE: st['fork'] = closer.S_PARK + (closer.S_RUN - closer.S_PARK)*(lead if v >= T_ALL else 0.0)   # clear of the tilting table
     if v >= T_ALL:                                 # complete (until the transfer), or none; the queue waits one link further back
-        st.update(nl=34 if old else 0, adv=float(N_ADV)); st['qgap'] = 14.0*(1 - lead); st['k'] = 0
+        st.update(nl=34 if old or u >= U_B else 0, adv=float(N_ADV)); st['qgap'] = 14.0*(1 - lead); st['k'] = 0
         if 0 < lead < 1: st['flap'] = -float(np.interp(st['qgap'], *FLAP_LEAD))      # the first link comes forward under the flag, lifts it (free direction), it drops behind
     elif v < T33:
         j = int(v // TL); f = v - j*TL; g = _ez(f/T_INS) if f < T_INS else 1.0; h = _ez((f - T_INS)/(TL - T_INS))
@@ -99,10 +100,10 @@ def hinge_parts(a, theta):
 
 # ---------------------------------------------------------------- link belt (canonical)
 ZQ = -155.0                                        # queue centre line (slot link: z -168.7 .. -142.7)
-BX0, BX1 = -368.0, -958.0                          # belt sprocket axles (front: 1x1 Technic bricks, rear: 1x2)
+BX0, BX1 = -368.0, -1598.0                          # belt sprocket axles (front: 1x1 Technic bricks, rear: 1x2)
 BY = -126.0                                        # axle height (belt top face -164: 4 above the flat table)
 BZ = -158.0                                         # (slid 2 along its axles: clears the hook rail's column)
-B_NL = 85
+B_NL = 165
 def _belt_path():
     L = BX0 - BX1; per = 2*L + 2*np.pi*30
     def at(s):
@@ -134,14 +135,14 @@ def belt_frame(a):
         a(f'bcrp{z:.0f}', '3023', DBG, T(BX1, -104, z)); a(f'bcrp2{z:.0f}', '3023', DBG, T(BX1, -112, z))
         a(f'bcrT{z:.0f}', '3700', DBG, T(BX1, -136, z))
 
-BHUB = T(-818, -192, -10) @ col3((0, 0, 1), (0, 1, 0), (-1, 0, 0))   # belt hub: output A (local x -60) at (x -958, y -126, z -70)
+BHUB = T(-1458, -192, -10) @ col3((0, 0, 1), (0, 1, 0), (-1, 0, 0))   # belt hub: output A (local x -60) at (x -1598, y -126, z -70)
 def belt_hub(a):
     a('bhub', '26910', WHT, BHUB)
-    for xc in (-938.0, -698.0):
+    for xc in (-1578.0, -1338.0):
         for k in range(4): a(f'bhs{xc:.0f}_{k}', '3003', DBG if k % 2 else LBG, T(xc, -24*(k + 1), -10))
 
 # ---------------------------------------------------------------- side rails for the queue (canonical)
-RAIL_COLS = (-418.0, -558.0, -698.0, -838.0)        # 1x4 Technic-brick column tops (holes at y -190, x +-20, 0)
+RAIL_COLS = (-418.0, -558.0, -698.0, -838.0, -978.0, -1118.0, -1258.0, -1398.0)        # 1x4 Technic-brick column tops (holes at y -190, x +-20, 0)
 def rails_q(a):
     for x in RAIL_COLS:
         for z in (-200.0, -110.0):                   # right column: on four jumpers (half-stud shift along z)
@@ -154,12 +155,12 @@ def rails_q(a):
             for dx in (-20.0, 20.0):
                 a(f'rq{x:.0f}_{z:.0f}_pin{dx:.0f}', '2780', BLK, T(x + dx, -190, z + (10 if z < -150 else -10)) @ R('y', 90))
     BX = col3((0, 1, 0), (0, 0, 1), (1, 0, 0))      # beam: length (local z) along x, holes (local y) along z, local x along y
-    for k, x0 in enumerate((-338.0, -638.0)):        # thick 15L beams, front hole x0: inner faces z -170 and -140
+    for k, x0 in enumerate((-338.0, -638.0, -938.0, -1238.0)):        # thick 15L beams, front hole x0: inner faces z -170 and -140
         a(f'rqL{k}', '32278', RED, T(x0 - 140, -190, -180) @ BX)
         a(f'rqR{k}', '32278', RED, T(x0 - 140, -190, -130) @ BX)
 
 # ---------------------------------------------------------------- queue (canonical, the table's flat-pose frame)
-N_Q = 34
+N_Q = 86                                           # the belt comes in through the gate; the last links stand behind it
 def queue(a, st):
     """waiting links, front first. i = 0 is the link the feeder's flag pushes in (qg: its progress); the others close up behind it,
     except behind link 34: then the belt has stopped and they stay one link back, clear of the tilting table."""
@@ -173,7 +174,7 @@ def queue(a, st):
 
 B_RUN = 30*(2*(BX0 - BX1) + 2*np.pi*30)/B_NL      # belt travel per cycle: 30 pitches (it slips lightly under the waiting queue)
 def belt_phase(st):
-    v = (st['u'] - U_B) % 41.0
+    v = (st['u'] - U_B) % TOT
     return B_RUN*min(v/(33*TL), 1.0)
 
 # ---------------------------------------------------------------- whole station (side A canonical; tline maps/mirrors)

@@ -8,6 +8,7 @@
 The per-robot config only changes which wagons the side trains bring. Main flow -x.
 """
 import numpy as np
+import robot_out
 import asm2, worker2, lcheck, line1, line2, periph, rails, lowmods, shoulder, mods, tline, kitst, tools, toolst, armst
 from asm2 import T, R, add, P, LBG
 from line1 import PXE, X2, flapM, arm_angle, fpallet, standup_station
@@ -81,16 +82,20 @@ def build(st=None):
             if p['body'] == 'frame' and p['name'].startswith('psEB'): x, z = p['M'][0, 3], p['M'][2, 3]; cells2.add((640*np.floor(x/640) + 320, 640*np.floor((z - 10)/640) + 330))
         for cx, cz in sorted(cells2 - {(round(p['M'][0, 3]), round(p['M'][2, 3])) for p in P if p['part'] == '3811'}): add(f'baseE{cx}_{cz}', '3811', LBG, T(cx, 0, cz))
         shoulder.station(dict(st, tool_on_wagon=st['umod'] == 'wagon', tool=cfg['tool'], robot_M_station=shoulder.robot_M(shoulder.RX, shoulder.D_STOP)))
-    fpallet(px, st['a'])
-    Mr = robot_M(st)
-    worker2.build(M0=Mr, tag='rob', body='robot', P=P, modules={'core'})
-    if st['kdone']:
+    asm2.lane('K2', 0, st['belt_m'], PXK + 1280)                       # the belt comes in through the gate
+    fpallet(st.get('pal_x', px), st['a'])
+    Mr = robot_M(st); out = st.get('out')
+    if out is not None:                                                 # the finished robot leaves, the next body comes in on its pallet
+        robot_out.robot(Mr, out, st['drive'], cfg, st['kcfg'], st['ta'])
+        if st['new_in']: worker2.build(M0=asm2.core_M0(st['pal_x']), tag='rob', body='robot', P=P, modules={'core'})
+    else: worker2.build(M0=Mr, tag='rob', body='robot', P=P, modules={'core'})
+    if st['kdone'] and out is None:
         for side, kind in st['kcfg'].items():
             if kind: periph.kit(side, kind, Mr @ periph.M0REF_INV, 'robot')
-    if st['umod'] == 'robot': shoulder.tool(Mr, 0.0, cfg['tool'], body='robot', a=st.get('ta', 0.0))
+    if st['umod'] == 'robot' and out is None: shoulder.tool(Mr, 0.0, cfg['tool'], body='robot', a=st.get('ta', 0.0))
     for side, mod, s in (('A', 'trackL', 1), ('B', 'trackR', -1)):
         eye = cfg['eye'] and side == 'B'
-        if st['seated']:
+        if st['seated'] and out is None:
             worker2.build(M0=Mr, tag='rob', body='robot', P=P, modules={mod}, track_phase=st['drive'])
             if eye: lowmods.eye_on_unit(Mr, 'robot')
         if not st['s1']: continue
@@ -107,6 +112,8 @@ def build(st=None):
         rails.cart(side, sc, bld, -40.0, f'sled{side}', f'tw{side}')
         rails.loco_at(side, sc, f'tloco{side}', f'tloco{side}', f'tw{side}', f'sled{side}')
         asm2.pusher(side, st['theta'])
+    import gate
+    robot_out.floor(); gate.build(['P', 'R', 'SA', 'SB'] + (['NA', 'NB'] if st.get('ks') else []) + (['E'] if st['s2'] and cfg['tool'] not in shoulder.ARMS else []))
     ride_over_belt_ends(st); ground()
     return P
 
@@ -131,9 +138,11 @@ def ride_over_belt_ends(st):
         if p['body'] in riders: p['M'] = T(0, -lift, 0) @ p['M']
 
 D_STOP = shoulder.D_STOP; DRV0 = line2.DRV
-PHASES = line2.PHASES[:-2] + [('drive', 4.0), ('lower', 1.5), ('ufeed', 5.0), ('upush', 1.5), ('uretract', 1.0), ('uleave', 2.0)]
+PHASES = line2.PHASES[:-2] + [('drive', 4.0), ('lower', 1.5), ('ufeed', 5.0), ('upush', 1.5), ('uretract', 1.0), ('uleave', 2.0), ('swap', 9.0)]
+TOT = sum(d for _, d in PHASES)                      # 50 s; 'swap': the finished robot drives off, the next pallet comes in, trains fetch parts
 U_WAIT = 520.0                                        # module wagon waits up on the curve, well clear of the robots driving past
 T_KBACK = 14.8                                        # the empty kit wagon, leaving with the robot at 8.2, has run round its oval to the kit press
+T_PAL, T_NEW = (31.6, 40.6), (43.0, 50.0)
 def cycle(t, cfg='tug'):
     tot = sum(d for _, d in PHASES); u = (t % 1.0)*tot
     for name, dur in PHASES:
@@ -157,7 +166,7 @@ def cycle(t, cfg='tug'):
     st['tl'] = tline.state(ta, tot)
     st['tcart'] = {sd: tline.track_cart(ta, line2.s_station(sd), RUN) for sd in 'AB'}
     if CFG[cfg]['kcfg']:                                            # kit wagons: port station -> kit press -> waiting place on the curve
-        w = ta - T_KBACK; ks = {sd: kitst.state(k, w) for sd, k in CFG[cfg]['kcfg'].items()}; st['ks'] = ks
+        w = ta - T_KBACK; ks = {sd: kitst.state(k, w, tot) for sd, k in CFG[cfg]['kcfg'].items()}; st['ks'] = ks
         for sd in ks:
             port = line2.s_station('K' + sd)
             s = kitst.S_STOP + ks[sd]['ahead']
@@ -168,11 +177,11 @@ def cycle(t, cfg='tug'):
             st['kcart'][sd] = s
     kind = CFG[cfg]['tool']; arm = kind in shoulder.ARMS; S0 = shoulder.s_station(kind); sx = lambda x: rails.s_of_x('UA', x); st['umod'] = 'wagon'; wait = U_WAIT
     if arm:                                                         # the arm is ready only just in time: the wagon comes straight from the press
-        st['tp'] = armst.state(ta, kind); wait = sx(st['tp']['ux'])
-        st['ucart'] = S0 + RUN + (sx(armst.state(0.0, kind)['ux']) - S0 - RUN)*ease(ta/1.5) if ta < 1.5 else wait
+        st['tp'] = armst.state(ta, kind, tot); wait = sx(st['tp']['ux'])
+        st['ucart'] = S0 + RUN + (sx(armst.state(0.0, kind, tot)['ux']) - S0 - RUN)*ease(ta/1.5) if ta < 1.5 else wait
         st['tool_parts'] = armst.names(kind, st['tp']['done'])
     else:                                                           # every robot gets its tool
-        st['tp'] = toolst.state(ta)
+        st['tp'] = toolst.state(ta, tot)
         # empty wagon: on from the tool station to the tool press, gets its next tool, back past the station before the next robot comes
         if ta < 2.2: st['ucart'] = S0 + RUN + (sx(toolst.XP) - S0 - RUN)*ease(ta/2.2)
         elif ta < toolst.T_END + .3: st['ucart'] = sx(st['tp']['ux'])
@@ -184,7 +193,12 @@ def cycle(t, cfg='tug'):
         th = np.pi*(1 - g); st.update(utheta=th, ue=shoulder.e_of(th))
     if name == 'uretract':
         th = -np.pi*g; st.update(utheta=th, ue=shoulder.e_of(th), umod='robot')
-    if name == 'uleave': st.update(ucart=S0 + RUN*g, ue=shoulder.TR, umod='robot', ta=90.0 + 35.0*g if arm else tools.FWD[kind]*g)      # the robot tries its new arm
+    PX_GATE = PXK + 1420.0                                          # pallet wholly behind the gate
+    if idx > names.index('lower'):                                 # empty pallet: back over the three belts and out through the gate, then in with the next body
+        gp = ease((ta - T_PAL[0])/(T_PAL[1] - T_PAL[0])); gn = ease((ta - T_NEW[0])/(T_NEW[1] - T_NEW[0]))
+        x = PXE + (PX_GATE - PXE)*gp + (PXK + RUNK - PX_GATE)*gn; st.update(pal_x=x, belt_m=-RUNK - PXK + PXE + (x - PXE), new_in=ta >= T_NEW[0])
+    if name == 'swap': st['out'] = f; g = 1.0
+    if name in ('uleave', 'swap'): st.update(ucart=S0 + RUN*g, ue=shoulder.TR, umod='robot', ta=90.0 + 35.0*g if arm else tools.FWD[kind]*g)      # the robot tries its new arm
     return st
 
 if __name__ == '__main__':

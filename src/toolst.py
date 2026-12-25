@@ -81,7 +81,7 @@ TOOLG = T(0, 0, E0) @ T(-tools.ZP, -522.0 - tools.YP, 0) @ R('y', 90)
 
 # ---------------------------------------------------------------- the station in the line
 from rails import SEG
-XP = -4900.0; WP = 300 + 2*rails.ARM + 16; XE0, LE = -7400.0, 12*SEG
+XP = -4900.0; WP = 300 + 2*rails.ARM + 16; XE0, LE = -8360.0, 15*SEG
 rails.STRAIGHT['E'] = ((XE0, ZE), (1.0, 0.0), LE); rails.LANE_DEF['E'] = (ZE, 1.0); rails._PATHS.pop('E', None)
 def s_E(x): return x - XE0
 RC, ZMP = 60, -ZT + 190.0
@@ -89,12 +89,11 @@ def e_of(theta): return float(np.clip(asm2.face_z(theta, ZMP, RC) + ZT, 0, TRE))
 def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
 T_IN, T_IDX, T_PUSH, T_RET = 2.4, 0.9, 1.0, 0.8     # first push starts, train index, push, pull back
 T_STEP = T_IDX + T_PUSH + T_RET
-FAR = 700.0                                         # the empty train backs off this far to be restocked
+FAR, OUT = 700.0, 1600.0                             # it waits this far back; out of sight behind the gate
 T_END = T_IN + 4*T_STEP - T_IDX
-def state(ta, tot=41.0):
+def state(ta, tot=50.0):
     """ta: seconds in the line cycle (the tool wagon reaches the press at 2.2)"""
     st = dict(train=XP - FAR, theta=np.pi, e=[TRE]*4, done=set(), full=set(STEPS), ux=XP)
-    if ta < T_IN - T_IDX or ta >= T_END + 3.5: st['train'] = XP - FAR
     if T_IN - T_IDX <= ta < T_END:
         k = min(3, int((ta - (T_IN - T_IDX))//T_STEP)); f = ta - (T_IN - T_IDX) - k*T_STEP; g = _ez(f/T_IDX)
         st['train'] = XP + (k - 1 if k else -FAR/WP)*WP*(1 - g) + k*WP*g
@@ -105,8 +104,8 @@ def state(ta, tot=41.0):
             if p >= T_PUSH: st['done'] = set(STEPS[:k + 1])
     elif ta >= T_END:
         st['done'] = set(STEPS); st['ux'] = XP + 80.0
-        st['train'] = XP + 3*WP - (3*WP + FAR)*_ez((ta - T_END)/3.0)
-    st['full'] = set(STEPS) - st['done'] if ta < T_END + 3.0 else set(STEPS)
+        st['train'] = XP + 3*WP - (3*WP + OUT)*_ez((ta - T_END)/4.5) + (OUT - FAR)*_ez((ta - tot + 6)/2.5)      # out through the gate, back with the next parts
+    st['full'] = set(STEPS) - st['done'] if ta < T_END + 6.0 else set(STEPS)
     return st
 def names(kind, done):
     ns = []; tools.tool(lambda n, p, c, M: ns.append(n), kind)

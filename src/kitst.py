@@ -200,7 +200,7 @@ def _ez(x): return 0.5 - 0.5*np.cos(np.pi*np.clip(x, 0, 1))
 # the kit wagon arrives past the press and waits ahead: its plug shoe could not pass a hanging motor kit. When the kit hangs ready it backs in.
 T_BACKIN = (18.0, 19.8)
 T_FORK, T_REL, T_BACK = (19.8, 21.0), (21.0, 21.7), (21.7, 22.8)           # fork in, ram up, fork (with the kit) back
-T0 = 22.9; T_COME = 2.0; T_STACK = 40.0; T_DIP, T_LIFT, T_STEP = 0.62, 0.62, 0.85            # the work for the next robot starts when the wagon has left
+T0 = 22.9; T_COME = 2.0; T_STACK = 49.0; T_DIP, T_LIFT, T_STEP = 0.62, 0.62, 0.85            # the work for the next robot starts when the wagon has left
 T_ON = (22.8, 25.0); GO_ON = 900.0                                          # and ahead again, waiting for the next robot
 T_GIVE = 7.8                                                               # the robot has taken the kit this long before the wagon is back here
 REST = 824.0                                                               # the empty train backs off this far to be restocked
@@ -209,8 +209,10 @@ def r_on(kind, stage):
     if stage == 'device': return ynest(stage) - ybot(kind, 'device')
     above = STAGES[kind][STAGES[kind].index(stage) - 1]
     return (Y_NEST - H[stage]) - ybot(kind, above)
+OUT = 2000.0                                                               # so far behind its resting place the train is out of sight behind the gate
+T_BACKN = (69.0, 72.6)
 def schedule(kind):
-    """[(t0, t1, what, a, b)]: train position (x of wagon 0) and ram travel, t = 22.9 .. 55 (runs over the end of the cycle)."""
+    """[(t0, t1, what, a, b)]: train position (x of wagon 0) and ram travel, t = 22.9 .. 72.9 (runs over the end of the cycle)."""
     ev = []; t = T_STACK; S = STAGES[kind]; far = stop_x(kind, 'device') + REST; r = -UP
     def ram(b, d=T_DIP):
         nonlocal t, r; ev.append((t, t + d, 'ram', r, b)); t += d; r = b
@@ -221,10 +223,10 @@ def schedule(kind):
         ram(r_on(kind, s)); ev.append((t, t, 'take', s, None)); nx = S[i + 1] if i + 1 < len(S) else None
         ram(r_on(kind, nx) - (64.0 if s == 'device' else 40.0) if nx else 0.0, T_LIFT*(1 if nx else 1.6))       # the plug hangs low: over the tray's post
         if nx: go(stop_x(kind, nx))
-    go(far, 2.5); ev.append((t, t, 'reload', None, None))
+    go(far + OUT, 3.4); ev.append((t, t, 'reload', None, None)); t = max(t + .2, T_BACKN[0]); go(far, T_BACKN[1] - t)       # out through the gate, back with new parts
     return ev
 _SCH = {}
-def state(kind, w, tot=41.0):
+def state(kind, w, tot=50.0):
     w = w % tot
     if kind not in _SCH: _SCH[kind] = schedule(kind)
     ev = _SCH[kind]; far = ev[0][3]; ramp = lambda ab: _ez((w - ab[0])/(ab[1] - ab[0])); t = w if w >= T0 else w + tot
@@ -239,7 +241,7 @@ def state(kind, w, tot=41.0):
     st['gap'] = max(0.0, r_on(kind, 'device') - st['r'])                # how far the ram is above the point where the device's loose joints are closed
     st['theta'] = TH_REST*(1 - ramp(T_FORK)) if w < T_REL[1] else TH_REST*ramp(T_BACK)
     if T_REL[0] <= w < T0: st.update(held=[], r=-UP*ramp(T_REL))
-    import pinst; st['pin'] = pinst.state(w); st['pin']['pinned'] |= t < ev[-1][0]              # pinned bricks are used up by the stacking, new ones come with the reload
+    import pinst; st['pin'] = pinst.state(w, tot); st['pin']['pinned'] |= w < next(e[0] for e in ev if e[2] == 'reload') - tot              # pinned bricks are used up by the stacking, new ones come with the reload
     st['on_wagon'] = T_REL[0] <= w < tot - T_GIVE
     st['e'] = fork_e(st['theta']); st['ahead'] = GO_ON*(1 - ramp(T_BACKIN) + ramp(T_ON))
     return st
@@ -274,7 +276,7 @@ def build_canon(side, st):
 from rails import SEG
 rails.DRIVE_SIDE.update(NA=-1, NB=1)
 rails.LANE_XJ.update(KA=KX - rails.RC, KB=KX - rails.RC); rails.LEAD.update(KA=2, KB=2); rails.LOOP.update(KA=2, KB=2)     # lead-in at x 2720 (stud grid); oval: the empty kit wagon runs on ahead of the robot, whose motor would not pass its plug shoe
-ZN0, LN = 3880.0, 11*SEG                                                                    # parts lane: start |z|, length
+ZN0, LN = 5800.0, 17*SEG                                                                    # parts lane: start |z|, length
 for side, sg in (('A', 1), ('B', -1)):
     rails.STRAIGHT['N' + side] = ((KX + 260.0 - LANE_N, sg*ZN0), (0.0, -sg), LN); rails.LANE_DEF['N' + side] = (sg*LANE_N, -1.0)
     for L in ('N' + side, 'K' + side): rails._PATHS.pop(L, None)
