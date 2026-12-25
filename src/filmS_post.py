@@ -1,7 +1,14 @@
 """captions + joining of the station film: python3 filmS_post.py OUT.mp4 DIR_PREFIX [shot ...] (frames in DIR_PREFIX<shot>/frames/*.png)"""
 import sys, glob, subprocess, cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
-CAP = {'over': ('The factory', 'Trains bring single parts from outside, finished robots drive off'),
+CAP = {'gates': ('Parts come in by rail', 'The empty supply train leaves for the parts store, a full one takes its place'),
+       'robout': ('A finished robot leaves', 'Back from the tool station, a quarter turn on its tracks, out through the gate'),
+       'pallet': ('The pallet comes back', 'Empty out, and in again with the next body, on the same belts'),
+       'worksw': ('Wheel station', 'Tool trains come through the gate, are used up and leave again'),
+       'works': ('Wagon works, non-stop', 'Bench, row of waiting chassis, wheels: a new wagon every 135 seconds'),
+       'pressc': ('Brick press, non-stop', 'The walled wagon leaves, the next one and the next bricks come in'),
+       'line': ('One full cycle of the robot line', '50 seconds: nothing appears or vanishes in front of the gates'),
+       'over': ('The factory', 'Trains bring single parts from outside, finished robots drive off'),
        'pinp': ('Pin press', 'Three pins go into the shoulder brick, a stop behind the wagon takes the push'),
        'press': ('Kit press', 'One push closes the clamps over the cable, then the motor collects its plates and brick'),
        'push': ('Geared pusher', 'Two cranks geared down 5:1; the wall behind the wagon takes the push'),

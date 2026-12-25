@@ -15,6 +15,13 @@ SHOTS = {
  'lay':      (31.2, 57.0, 11.0, (760, -330, -400), (700, -320, -330), (30, -125, 30), (30, -125, 30), 34, 1500),
  'layall':   (0.0, 405.0, 9.0, (1180, -470, -600), (1140, -470, -480), (0, -200, 0), (0, -200, 0), 35, 2200),
  'chas':     (36.0, 131.5, 14.0, (700, -560, -720), (640, -520, -640), (20, -150, -30), (50, -150, -40), 34, 1700),
+ 'gates':    (19.5, 33.5, 11.0, (-3300, -1250, 5700), (-3100, -1050, 6100), (-1500, -150, 7000), (-1500, -150, 7000), 26, 3300),
+ 'robout':   (39.0, 50.0, 9.0, (-1350, -1150, 300), (-1500, -1050, -100), (-2850, -200, -150), (-2750, -200, -500), 28, 2700),
+ 'pallet':   (31.0, 52.5, 11.0, (1500, -1200, 1500), (1700, -1100, 1400), (1300, -200, 0), (1800, -200, 0), 26, 2300),
+ 'worksw':   (0.0, 25.0, 11.0, (900, -950, 1500), (1000, -900, 1450), (500, -150, 0), (700, -150, 0), 26, 2600),
+ 'works':    (0.0, 135.0, 14.0, (-3500, -1700, 2200), (-900, -1500, 2300), (-2100, -100, 0), (-500, -100, 0), 26, 9000),
+ 'pressc':   (30.0, 58.0, 11.0, (-1300, -1050, -150), (-1250, -1000, -200), (-450, -250, -1200), (-500, -250, -1200), 26, 3000),
+ 'line':     (0.0, 50.0, 14.0, (2600, -2600, 3300), (-3600, -2300, 3300), (900, -100, 0), (-2300, -100, 0), 24, 5200),
  'ramp':     (0.0, 6.0, 6.0, (3250, -330, 760), (3420, -260, 640), (2050, -90, 0), (2450, -60, 0), 36, 5000),
  'wheels':   (0.0, 14.3, 12.0, (640, -640, 760), (560, -640, 640), (20, -120, 40), (30, -125, 20), 34, 1700),
  'dock':     (31.9, 33.5, 7.0, (-2330, -470, 3230), (-2290, -440, 3160), (-1850, -125, 2960), (-1850, -125, 2960), 40, 1300),
@@ -76,12 +83,23 @@ def family(t):
         a0, a1 = A[kind]; g = w(.3 + .5*k, 2.0 + .5*k) - w(3.6 + .4*k, 5.2 + .4*k)
         variants.robot(kind, asm2.T(x, variants.ground(0.0), 40), a0 + (a1 - a0)*g, 0.0, tag=kind)
     return P
-SCENE = {'ramp': lambda t: __import__('wheelst').row(t), 'chas': lambda t: __import__('layer_wagon').build(t), 'wheels': lambda t: __import__('wheelst').build(t), 'lay': lambda t: __import__('layer').build(t), 'layall': lambda t: __import__('layer').build(t), 'wagon': lambda t: __import__('site_wagon').build(min(t, 43.55)), 'family': lambda t: family(t), 'lifter': lambda t: __import__('variants').build('lifter', min(t, 9.19))}
+SCENE = {'works': lambda t: __import__('works').build(t % __import__('works').cycle_time()), 'worksw': lambda t: __import__('works').build(t % __import__('works').cycle_time()), 'pressc': lambda t: __import__('site_wagon').build(t % __import__('site_wagon').DUR), 'ramp': lambda t: __import__('wheelst').row(t), 'chas': lambda t: __import__('layer_wagon').build(t), 'wheels': lambda t: __import__('wheelst').build(t), 'lay': lambda t: __import__('layer').build(t), 'layall': lambda t: __import__('layer').build(t), 'wagon': lambda t: __import__('site_wagon').build(min(t, 43.55)), 'family': lambda t: family(t), 'lifter': lambda t: __import__('variants').build('lifter', min(t, 9.19))}
+import gate
+def _never(x, z): return False
+def _hid(mod): return lambda x, z: __import__(mod).hidden(x, z)
+HIDE = {k: _never for k in ('ramp', 'chas', 'wheels', 'lay', 'layall', 'wagon', 'family')}; HIDE.update(works=_hid('works'), worksw=_hid('works'), pressc=_hid('site_wagon'))
+def halls(sc, names):
+    for g in sorted({n[2:].split('_')[0] for n in names if n.startswith('gt') and n[2:].split('_')[0] in gate.GATES}):
+        lo, hi = gate.hall(g); C = [bl((x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+        me = bpy.data.meshes.new('hall' + g); me.from_pydata(C, [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]); me.materials.append(lblend.material(0)); sc.collection.objects.link(bpy.data.objects.new('hall' + g, me))
 def parts(shot, f):
     if shot == 'dock': import tline; tline.OFF0 = -10.0                                  # the build wagon stops 4 mm off
     ctr = lerp(SHOTS[shot][5], SHOTS[shot][6], .5) if shot == 'unit' else np.array(SHOTS[shot][5]); R = SHOTS[shot][8] + (1300 if shot == 'unit' else 0); out = {}
-    for p in (SCENE[shot](tnow(shot, f)) if shot in SCENE else line3.build(line3.cycle((tnow(shot, f)/41) % 1.0, CFG.get(shot, 'builder')))):
+    hid = HIDE.get(shot, gate.hidden); PP = (SCENE[shot](tnow(shot, f)) if shot in SCENE else line3.build(line3.cycle((tnow(shot, f)/line3.TOT) % 1.0, CFG.get(shot, 'builder'))))
+    gone = {p['body'] for p in PP if p['part'] == '26910' and hid(p['M'][0, 3], p['M'][2, 3])}
+    for p in PP:
         d = p['M'][:3, 3] - ctr
+        if not p['name'].startswith('gt') and (hid(p['M'][0, 3], p['M'][2, 3]) or (p['part'].startswith('~') and p['body'] in gone)): continue                    # inside the parts store
         if np.hypot(d[0], d[2]) >= R: continue
         if shot == 'dock' and p['name'].startswith('Agw_'): continue                            # cutaway: without the guide wall in front
         n, col = rename(shot, p['name']), p['col']
@@ -126,6 +144,7 @@ def scene(shot, fl):
                     for q in me.polygons: q.use_smooth = max(abs(c) for c in q.normal) < .9995       # flat faces stay flat: long thin triangles shade badly when smoothed
                     me.set_sharp_from_angle(angle=np.radians(32)); me['sm'] = 1
                 ob = bpy.data.objects.new(n, me); sc.collection.objects.link(ob); objs[n] = ob
+    halls(sc, objs)
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
     cam.data.clip_start = 0.005; cam.data.clip_end = 50
     sc.render.resolution_x, sc.render.resolution_y = RES; sc.render.fps = FPS
@@ -135,6 +154,7 @@ def main():
     shot, out = sys.argv[1], sys.argv[2]
     if out.endswith('.png'):
         fl = [int(x) for x in sys.argv[3:]]; sc, cam, objs, FR = scene(shot, fl); lblend.workbench(sc, RES)
+        sc.display.shading.show_shadows = False                                            # shadows cost 12 s a frame without a GPU
         sc.display.render_aa = 'FXAA'; sc.display.shading.background_type = 'VIEWPORT'; sc.display.shading.background_color = (.8, .82, .86)
         for f in fl:
             for n, ob in objs.items():
