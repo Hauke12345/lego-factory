@@ -7,7 +7,7 @@ CAP = {'gates': ('Parts come in by rail', 'The empty supply train leaves for the
        'worksw': ('Wheel station', 'Tool trains come through the gate, are used up and leave again'),
        'works': ('Wagon works, non-stop', 'Bench, row of waiting chassis, wheels: a new wagon every 135 seconds'),
        'pressc': ('Brick press, non-stop', 'The walled wagon leaves, the next one and the next bricks come in'),
-       'line': ('One full cycle of the robot line', '50 seconds: nothing appears or vanishes in front of the gates'),
+       'line': ('One full cycle of the robot line', '55 seconds: nothing appears or vanishes in front of the gates'),
        'over': ('The factory', 'Trains bring single parts from outside, finished robots drive off'),
        'pinp': ('Pin press', 'Three pins go into the shoulder brick, a stop behind the wagon takes the push'),
        'press': ('Kit press', 'One push closes the clamps over the cable, then the motor collects its plates and brick'),
