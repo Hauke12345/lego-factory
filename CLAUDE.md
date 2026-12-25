@@ -183,6 +183,7 @@ and a train wheel (pushed on from the side). The wheel is u9241 = 55423 without 
   its outer studs, the rest is pressed onto it. A loco with a long nose then pushes the chassis out, and the row of waiting ones on. 
   With `WALLS` the same bench also lays the two brick walls of the wheel station's own tool wagon (the lips hold the wagon down for that too): 16 parts, 128 s, 300 time points clean. The
   bricklayer there has a foot one brick shorter (`layer.SHORT`), so it carries over 264 LDU instead of 240, but no longer reaches the ground.
+  `sim/bench_forces.py` (linear program over all press points and foot releases): the lips carry up to 4.3 N; as 4x4 plates on two stud rows that is 0.3 N a stud. As 2x4 plates it was 1 N, too close.
 - `wheelst.py`: platform of two old undercarriages with the smooth rail, supply trains with three tools on each side (0 pins, 1 L-beams, 2 wheels on their axle pins), one pusher per side (the
   usual one without the 56 LDU under it, with a longer nose). Both sides push at once. The next chassis pushes the finished one onto an elevated track (88 LDU). 14.4 s a wagon, clean.
   `ramp()` brings the wagons down to the ground track, one plate a straight (11 straights); a wagon passes all kinks without a clash.
@@ -192,6 +193,13 @@ and a train wheel (pushed on from the side). The wheel is u9241 = 55423 without 
 - idea for the couplers (2607 + magnet hang under the deck, stud at x +-150, z 10; they need a push from below): after the wheels, because with couplers the chassis can't touch each other.
   No window between the sleepers of a straight is wide enough. But the flanges end 88 + 24 = 112 above the ground, on the plate grid: strips of tiles at z +-40 can carry a wagon on its
   flanges through a gap in the elevated track, and a ram can work between them. The deck needs a bar over it (1-3 N per stud, the wagon weighs 1 N). Open: how the couplers get onto the ram.
+
+### Next: the tools on the wagons (design notes, nothing built)
+A tool is four 16L rods through both walls, with bushes, thin beams in front and a yoke behind. Thought through so far:
+- the rods are 320 long, a pusher's stroke is 120: they need a rack (`kitst.drive`) or a loco on a track at right angles to the wagon; the carrier must guide them in two walls (sag).
+- a loose rod comes back out with the tool that pushed it in unless something holds its front end; anything pushed onto its front needs a stop behind its rear end (up to 16-48 N for four rods).
+- thin beam + bush go on in one stroke if the tool holds them on floating pins that the rods push back.
+- same machine as the wheel station: the wagon in the middle lane, trains with tools on both sides, two pushers (`wheelst.pusher`, contact at -162).
 
 ### Bricklayer (`src/layer.py`, `sim/layer_check.py`)
 Gantry on two tracks (centres z +-400), parts train on a third lane inside (z 240), site z -290 .. 130. Three hubs, no cable: side cars drive a pinion on a ground rack

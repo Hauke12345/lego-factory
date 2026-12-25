@@ -51,7 +51,7 @@ def lips():
     for s in (-1, 1):
         for i in range(2): a(f'c{s}{i}', '3001', LBG if i else DBG, 0, -116 - 24*i, Z0 + 60*s); a(f'd{s}{i}', '3062b', YEL, -50, -116 - 24*i, Z0 + 50*s)
         for i in range(2): a(f'p{s}{i}', '3020', DBG if i else LBG, 0, -148 - 8*i, Z0 + 60*s); a(f'q{s}{i}', '6141', YEL, -50, -148 - 8*i, Z0 + 50*s)     # round posts: the way in for the plate
-        a(f'lip{s}', '3020', RED, 0, -164, Z0 + 40*s)
+        a(f'lip{s}', '3031', RED, 0, -164, Z0 + 60*s)                                           # 4x4: hangs on both stud rows of its column (sim/bench_forces.py)
 def static():
     for z, L in ((-layer.ZT, 'LL'), (layer.ZT, 'LR'), (layer.ZS, 'LS'), (Z0, 'LP')): rails.STRAIGHT[L] = ((-960.0, z), (1.0, 0.0), 6*rails.SEG)
     import stops
