@@ -113,10 +113,17 @@ def train_on(L, lane_pt, lane_h, name, s_mid, pre, rev=False):
         for m, q in l: add(pre + q[0], q[1], q[2], W @ m, pre + q[4])
 # ---------------------------------------------------------------- floor, road for the robots, portals in the east
 def zone(x, z):
+    """area of a baseplate with its centre at (x, z); every area has a colour of its own"""
+    a = abs(z)
     if x > 5700: return 'yard'
-    if x < -3300 and -12800 < z < -7500: return 'site'
+    if -10900 < x < -3300 and -12800 < z < -7500: return 'site'
+    if z < -11900: return 'press' if x < -5100 else 'wagons'
+    if -3840 < x < 5700 and a < 640 or (-3200 < x < -2560 and -8000 < z < 0): return 'line'
+    if -2560 < x < 0 and a < 9400: return 'units'
+    if x > 0 and a < 6500: return 'kits'
+    if -7050 < x < -3200 and -2900 < z < 1400: return 'arms'
     return 'hall'
-ZCOL = {'yard': 19, 'site': 74, 'hall': LBG}
+ZCOL = {'yard': 19, 'site': 10, 'hall': LBG, 'units': 73, 'kits': 378, 'line': 15, 'arms': 335, 'wagons': 31, 'press': 226}       # tan, green, grey, blue, sand green, white, sand red, lavender, yellow
 def floor():
     isl = (XP - 1720, XP + 3680, ZP - 660, ZP + 1920)                                      # the press stands half a stud off the grid: baseplates of its own
     for ix in range(int(np.ceil((XWEST - 320)/640)), int(np.floor((XEAST - 320)/640)) + 1):

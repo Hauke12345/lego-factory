@@ -220,7 +220,7 @@ def itinerary(k):
     x, z = slot(k); zb = bridge.ZB; xb = bridge.XB; return [('go', -1300.0 - ROB_Z0 + ROB_Z0 - ROB_ZE(zb), 1), ('turn', 90.0), ('go', robot_out.XC - xb, 1), ('turn', 180.0), ('go', xb - x, -1), ('turn', -90.0), ('go', z - zb, 1)]
 ROB_Z0 = -1300.0
 def ROB_ZE(zb): return zb
-VR, AR, WR, AW = 330.0, 260.0, 45.0, 90.0       # LDU/s, LDU/s2, deg/s, deg/s2
+VR, AR, WR, AW = 260.0, 220.0, 45.0, 90.0       # LDU/s, LDU/s2, deg/s, deg/s2
 def walk(k, t):
     """(x, z, yaw, travelled) after t seconds"""
     x, z, yaw, ph = robot_out.XC, ROB_Z0, 0.0, 0.0

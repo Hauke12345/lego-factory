@@ -204,6 +204,11 @@ User's rule: every station works without a break, with construction parts coming
     after four): about 45 time points between 0 and 132 s; left: touches of about 1 mm between wagon ends in the points, whose stand-in branch curves more tightly than R40 (S, G, V trains).
     Found and fixed on the way: the kit train's motor passed through the pin press's stop (nest raised by three plates, `kitst.DEV`).
   - film: `world_shots.py` (shots), `world_view.py SHOT DIR f0 f1 step` (Workbench, 3-9 s a frame), `world_post.py OUT DIR shot ...` (captions, sky). `world_view.py top OUT.png t` = plan view.
+  - **the film in one take** (user's wish, 2026-12-25): `one_take.py` = clock (film time -> world time) and camera: labelled plan (camera straight above), dive, along with ONE track unit of side A (build wagon t 30-83,
+    handover, wait on the track wagon, pressed on at 125-128), the robot body with its kits meanwhile, upright, arm, off the line (t 151-174); the robot before it crosses the bridge in the background (robots walk
+    260 LDU/s so that this fits). `world_view.py take DIR f0 f1 step [skip]` renders (4-12 s a frame, every camera position culls its own parts), `one_take_post.py OUT DIR [4]` adds plan labels (projected with the
+    same camera), the followed way, captions, sky; 4 = draft from every 4th frame. `one_take_tracks.npz` = where wagon and hub are; delete it when the robot line's timing changes.
+  - every area has its own baseplate colour (`factory.zone`, `ZCOL`). Whether 3811 was sold in all of them has not been checked.
   - `layer.py`'s train now has a loco and couplers here; its empty wagons go ahead onto line `se`, long enough for about 200 s.
 - `sweep_box.py` skipped track pieces; `pads()` had put some plates into neighbouring track. Fixed (`rails.pad_free`); check tracks with frame parts whenever a lane moves.
 
