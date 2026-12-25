@@ -159,15 +159,37 @@ OPEN: the wagons of the tool press, arm press, tool station and the kit fork hav
 Tails of parked tools: everything that sticks out behind a supply wagon passes all pushers further out when the train backs off (rest front of a pusher: ZM - 70). Two tools
 did brush them; now ZM 590 (S0-S3) and 610 (S4-S7) with contact axles. Check the back-off phase in 0.25 s steps after any change there.
 
+### Continuous operation (2026-12-25, `src/flow.py`, `src/gate.py`, `src/works.py`, `sim/trains.py`)
+User's rule: every station works without a break, with construction parts coming in. No part may appear, vanish or jump in sight.
+- **Boundary**: the gates (`gate.GATES`, brick portals). Behind them lies the parts store. A train changes from empty to full while it is completely out of sight (`gate.hidden`), i.e. trains arrive
+  with single parts already in their nests or on their tools. Who loads them in the store is NOT modelled; loading the tools of a supply train inside the factory is the next open problem.
+- `python3 flow.py SCENE dt [t0 t1]` compares neighbouring time points and lists every part that appears, vanishes or moves faster than 68 cm/s, over the seam of the cycle too. All scenes give 0 / 0:
+  `builder tug placer lifter` (robot line), `works` (wagon works), `press` (brick press). Run it after every change of a timeline.
+- **Robot line**: cycle `line3.TOT` = 55 s. Its last phase `swap` (14 s): the finished robot backs off the tool station, turns a quarter on the spot on a tiled floor and leaves through gate R
+  (`robot_out.py`); the empty pallet has gone back over the same belts (they reverse) and out through gate P, the next pallet with its body comes in.
+  Supply train of the unit line: out after the chain station's work, a full one in (`tline.REF`); link belt lengthened through the same gate; kit parts train and pin wagon through N; tool parts through E.
+  Arm parts (placer, lifter): twelve wagons, 3 kg, in on one leg of the U (gate G), out on the other (H); pressing starts 9 s before the robot's own cycle.
+- **Wagon works** (`works.py`): bench + 6 waiting chassis + wheel station, 135 s a wagon. Bench parts come on trains of three wagons, the bricklayer waits while they change. The row is pushed by a geared
+  car (the bricklayer's side car, pinion on a rack): 0.54 kg on smooth tiles is about all a loco's tyres can push.
+- **Brick press** (`site_wagon.py`): 48 s a wall; the walled wagon leaves, an empty one and the next bricks come in.
+- `sim/trains.py [cfg]`: masses from the model, accelerations from the timeline, against tyre grip and coupling magnets (assumed 0.45 and 2 N). It showed that the unit line's train (1.9 kg) would have
+  slipped at the 50 s cycle and that one loco cannot move the arm train properly; hence 55 s and the second loco.
+- **Next: loading the tools inside the factory.** Idea: a loading cell is the same thing as a wheel station, with a train of nests in the middle lane instead of the chassis. The nest holds each part
+  loosely where it would sit at the end of the push; the pusher drives the tool onto it and the tool goes back with the part. That works where the tool grips by friction: pins in a thin beam, parts on
+  an axle in a cross hole (all three tools of the wheel station, S0, S2, S4 of the unit line). Beams that only hang on round rods (S1, S3, S5) and the idler axles (S6) need a nest that is open along the
+  lane, so that it can drive away from under the part while the tool still holds it sideways. Resting heights: an axle or pin on a tile lies 6 above it, which fits the tools' hole rows.
+- Not continuous yet: `layer.py`'s own demo (one piece of wall, no loco on the parts train).
+- `sweep_box.py` skipped track pieces; `pads()` had put some plates into neighbouring track. Fixed (`rails.pad_free`); check tracks with frame parts whenever a lane moves.
+
 ### Self-replication: where we stand (2026-12-25, `src/closure.py`)
-`python3 closure.py` sorts every part of the line by how it could be put in place. 14998 parts: 10005 can be put down from above, 3073 are pushed on along an axis, 1000 chain
-links / bands / cables, 143 bought pieces (hub, motor, magnets), 147 baseplates. Factory -> robots: all four robots are made from single parts (see Status). Robots -> factory, today:
-1. **Bricklayer** (`layer.py`, below): 7011 parts (everything on the ground, with studs, up to ten bricks high).
+`python3 closure.py` sorts every part of the line by how it could be put in place. 16857 parts (with gates and the longer tracks): 11295 can be put down from above, 3137 are pushed on along an axis,
+1428 chain links, 504 hang, 171 bands / cables, 143 bought pieces (hub, motor, magnets), 179 baseplates. Factory -> robots: all four robots are made from single parts (see Status). Robots -> factory, today:
+1. **Bricklayer** (`layer.py`, below): 7891 parts (everything on the ground, with studs, up to ten bricks high).
 2. **Wagon undercarriages** (below): 962 parts, 37 wagons.
-3. **Wagon bench** (`layer_wagon.py`): 353 parts of the walls on those wagons, up to 84 LDU above the deck. With 1 and 2: 56 % of all parts.
+3. **Wagon bench** (`layer_wagon.py`): 353 parts of the walls on those wagons, up to 84 LDU above the deck. With 1 and 2: 55 % of all parts.
 4. **Brick press** for higher wagon walls (`site_wagon.py`): shown for one wall.
 Missing, by size: parts pushed on sideways in the tools on the wagons and in the pushers (about 2300: the pattern of the wheel station, tools on trains and two pushers, should do for
-them), stacked parts on machines, brick structures above ten bricks (683, up to 560 LDU), tiles (199, no stud to grip), baseplates, couplers under the wagons (pressed on from below?),
+them), stacked parts on machines, brick structures above ten bricks (995, up to 720 LDU), tiles (298, no stud to grip), baseplates, couplers under the wagons (pressed on from below?),
 filling the nests of the parts trains, cables.
 `python3 layer_all.py` runs the bricklayer's planner over all brick structures on the ground (13 hours for one machine, 7 s a part, moving house not included; the gantry needs free ground
 of 1100 LDU across, so it has to come before the line's own tracks).
@@ -213,6 +235,6 @@ Gantry on two tracks (centres z +-400), parts train on a third lane inside (z 24
 
 ## 6. Working method that worked
 1. Design a station in its own frame, test it alone with a small script (build parts list → `lcheck.run`), at several
-   motion states. 2. Place it in the line, then sweep ~20 time points of the 41 s cycle in parallel (2 processes).
+   motion states. 2. Place it in the line, then sweep ~20 time points of the 55 s cycle in parallel (2 processes).
 3. Fix every clash/bad fit (never hide them by renaming bodies). 4. Render a Workbench preview with captions,
    send the video + a still sheet, summarise in plain words.

@@ -2,38 +2,38 @@
  "table": {
   "floor tiles under the tracks": {},
   "tracks": {
-   "lay": 199
+   "lay": 242
   },
   "baseplates": {
-   "floor": 147
+   "floor": 179
   },
   "robots and robot modules": {
-   "chain": 622,
-   "push": 80,
-   "bought": 5,
-   "hang": 4,
-   "lay": 17
+   "chain": 852,
+   "push": 88,
+   "hang": 8,
+   "bought": 9,
+   "lay": 29
   },
   "wagons and locos": {
-   "lay": 1473,
+   "lay": 1472,
    "hang": 169,
    "push": 1684,
    "bought": 88,
    "chain": 72
   },
   "fixed brick structures": {
-   "lay": 7694,
-   "side": 153,
-   "hang": 45,
-   "push": 246,
+   "lay": 8942,
+   "side": 169,
+   "hang": 74,
+   "push": 296,
    "bought": 42
   },
   "moving parts of the presses and stations": {
-   "push": 1063,
-   "hang": 257,
-   "lay": 622,
-   "bought": 8,
-   "chain": 306,
+   "push": 1069,
+   "hang": 253,
+   "lay": 610,
+   "bought": 4,
+   "chain": 504,
    "side": 2
   }
  },
